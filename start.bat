@@ -6,5 +6,5 @@ echo ========================================================
 echo.
 echo Dang khoi dong server tai http://localhost:3000 ...
 start "" "http://localhost:3000"
-node "%~dp0src\local-server.js"
+node "%~dp0server.js"
 pause

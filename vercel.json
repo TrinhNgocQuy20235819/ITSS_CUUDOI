@@ -1,9 +1,0 @@
-{
-  "version": 2,
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.js" },
-    { "source": "/restaurants/(.*)", "destination": "/index.html" },
-    { "source": "/preorder/(.*)", "destination": "/index.html" },
-    { "source": "/orders/(.*)", "destination": "/index.html" }
-  ]
-}

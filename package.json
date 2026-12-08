@@ -1,9 +1,10 @@
 {
   "name": "hust-lunch-express",
   "version": "2.0.0",
+  "main": "server.js",
   "description": "HUST Lunch Express - Fullstack MVP (Phase 2) chuẩn khung mẫu Figma & tiến độ ITSS2",
   "scripts": {
-    "start": "node src/local-server.js",
+    "start": "node server.js",
     "test": "node --test tests/api.test.js"
   },
   "keywords": [
