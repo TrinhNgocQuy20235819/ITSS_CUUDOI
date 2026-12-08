@@ -36,7 +36,21 @@
       });
       const data = await res.json();
       if (!res.ok || data.status === 'error') {
+        // Trên Vercel serverless stateless, nếu container mới chưa có đơn trong /tmp thì lấy từ localStorage backup
+        if (res.status === 404 && url.startsWith('/api/orders/')) {
+          return fallbackRouter(url, options);
+        }
         throw new Error(data.detail || data.message || 'Lỗi kết nối API');
+      }
+      // Đồng bộ bản sao đơn vào localStorage để chống mất dữ liệu khi container Vercel cold-start
+      if (url === '/api/orders' && options.method === 'POST' && data?.data?.order_id) {
+        const store = JSON.parse(localStorage.getItem(STORAGE_ORDERS_KEY) || '{}');
+        store[data.data.order_id] = data.data;
+        localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(store));
+      } else if (url.startsWith('/api/orders/') && url.endsWith('/status') && data?.data?.order_id) {
+        const store = JSON.parse(localStorage.getItem(STORAGE_ORDERS_KEY) || '{}');
+        store[data.data.order_id] = data.data;
+        localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(store));
       }
       return data;
     } catch (err) {
