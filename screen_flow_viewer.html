@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screen Flow A & Flow B - Ứng dụng Hỗ trợ Ăn trưa Sinh viên (HUST Lunch Express)</title>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      themeVariables: {
+        fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        fontSize: '14px',
+        lineColor: '#334155'
+      },
+      flowchart: {
+        useMaxWidth: false,
+        htmlLabels: true,
+        curve: 'basis',
+        nodeSpacing: 45,
+        rankSpacing: 55
+      }
+    });
+  </script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      margin: 0;
+      padding: 24px;
+    }
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: white;
+      padding: 28px 34px;
+      border-radius: 14px;
+      margin-bottom: 28px;
+      box-shadow: 0 10px 25px rgba(30, 58, 138, 0.18);
+    }
+    header h1 {
+      margin: 0 0 8px 0;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      opacity: 0.92;
+      font-size: 15.5px;
+    }
+    .flow-header-banner {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 16px 24px;
+      border-radius: 12px 12px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .flow-header-banner.flow-b {
+      background: #065f46;
+    }
+    .flow-header-banner h2 {
+      margin: 0;
+      font-size: 20px;
+      color: #ffffff;
+      border: none;
+      padding: 0;
+    }
+    .flow-header-banner span {
+      background: rgba(255,255,255,0.15);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .flow-block {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 36px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+    .flow-content {
+      padding: 24px 30px;
+    }
+    h3 {
+      color: #1e3a8a;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 8px;
+      margin-top: 28px;
+      font-size: 18px;
+    }
+    h3:first-child {
+      margin-top: 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14.5px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    .badge-screen { background: #eff6ff; color: #1d4ed8; border: 1px solid #1d4ed8; }
+    .badge-primary { background: #2563eb; color: #ffffff; }
+    .badge-condition { background: #fef3c7; color: #92400e; border: 1px solid #d97706; }
+    .badge-warning { background: #fee2e2; color: #991b1b; border: 1px dashed #dc2626; }
+    .badge-popup { background: #f3e8ff; color: #581c87; border: 1px dashed #7e22ce; }
+    .badge-success { background: #10b981; color: #ffffff; }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      align-items: center;
+    }
+    .legend-bar strong {
+      margin-right: 6px;
+      color: #334155;
+    }
+    .diagram-card {
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 28px;
+      overflow-x: auto;
+      text-align: center;
+      box-shadow: inset 0 0 0 1px #f8fafc;
+    }
+    .diagram-title-tag {
+      display: inline-block;
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+      border: 1px solid #cbd5e1;
+    }
+    .step-box {
+      background: #f8fafc;
+      border-left: 4px solid #2563eb;
+      padding: 14px 20px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 14px;
+    }
+    .step-box.green {
+      border-left-color: #059669;
+    }
+    .step-box h4 {
+      margin: 0 0 6px 0;
+      color: #0f172a;
+    }
+    .step-box ul, .step-box ol {
+      margin: 6px 0 0 0;
+      padding-left: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>THIẾT KẾ SƠ ĐỒ DI CHUYỂN MÀN HÌNH (SCREEN FLOW A &amp; FLOW B)</h1>
+      <p>Dự án: Ứng dụng Hỗ trợ Ăn trưa dành cho Sinh viên (HUST Lunch Express) • Tài liệu nộp bài tập lớp ITSS2 (MVP資料_火1_リドサティ)</p>
+    </header>
+
+    <!-- ================================================================= -->
+    <!-- FLOW A SECTION -->
+    <!-- ================================================================= -->
+    <div class="flow-block">
+      <div class="flow-header-banner">
+        <h2>SƠ ĐỒ A (FLOW A): GIẢI QUYẾT THÁCH THỨC 1</h2>
+        <span>🎯 Quyết định chọn quán/món trong &lt; 3 phút • Tin tưởng tuyệt đối • Không tốn sức suy nghĩ</span>
+      </div>
+
+      <div class="flow-content">
+        <h3>1. Screen Inventory – Danh sách Màn hình (Flow A)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 110px;">Mã MH</th>
+              <th style="width: 230px;">Tên Màn hình / Pop-up</th>
+              <th style="width: 170px;">Loại Khối (Shape)</th>
+              <th>Các Thành phần UI Chính (Nút bấm, Pop-up, Badge,...)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-screen">A-SCR01</span></td>
+              <td><strong>Home Screen – Quick-Pick 3</strong><br><em>(Màn hình chính Tinh gọn)</em></td>
+              <td>Màn hình<br><em>(Hình chữ nhật bo góc)</em></td>
+              <td>
+                • <strong>Bộ lọc 3 nhóm cơ bản:</strong> <code>[🍚 Cơm]</code> | <code>[🍜 Bún/Phở]</code> | <code>[🥖 Đồ ăn nhanh]</code>.<br>
+                • <strong>Quick-Pick 3:</strong> Chỉ hiển thị <strong>đúng 3 quán tốt nhất</strong> thỏa mãn: <em>Gần nhất + Đang vắng + Điểm vệ sinh cao</em>.<br>
+                • <strong>Cụm Nhãn "Trust Badges" (Chứng nhận SV):</strong> Gắn to, rõ trên từng quán: <code>🛡️ Quán Sạch sẽ</code>, <code>⚡ Lên món &lt;5p</code>, <code>🎓 SV HUST hay ăn</code>.<br>
+                • <strong>Nút lớn "🎲 Cứu đói" (One-tap Roulette):</strong> Nút bấm Primary nổi bật giữa/cuối màn hình.
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-popup">A-POP01</span></td>
+              <td><strong>Pop-up Kết Quả "Cứu Đói"</strong><br><em>(One-tap Roulette Modal)</em></td>
+              <td>Pop-up Hệ thống<br><em>(Khung viền nét đứt)</em></td>
+              <td>
+                • Tự động chốt ngẫu nhiên <strong>1 quán chất lượng cao</strong> (kèm Trust Badges) và gợi ý ngay <strong>1 món Best-seller</strong>.<br>
+                • <strong>Nút Primary:</strong> <code>[✅ Chốt ngay món Best-seller]</code>.<br>
+                • <strong>Nút Phụ:</strong> <code>[🔄 Đổi gợi ý khác]</code> | <code>[📋 Xem thêm món của quán]</code>.
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-screen">A-SCR02</span></td>
+              <td><strong>"Combo Giờ Cao Điểm"</strong><br><em>(Peak-Hour Express Menu)</em></td>
+              <td>Màn hình<br><em>(Hình chữ nhật bo góc)</em></td>
+              <td>
+                • Tự động hiển thị trong khung giờ <strong>11:30 – 13:00</strong>.<br>
+                • <strong>Chỉ hiển thị 3 đến 5 món/combo chủ lực</strong> có tốc độ ra món nhanh nhất (&lt; 5 phút), <strong>loại bỏ hoàn toàn các món xào nấu phức tạp</strong>.<br>
+                • Nút Primary trên từng món: <code>[👉 Chọn món chủ lực]</code>.
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-screen">A-SCR03</span></td>
+              <td><strong>Menu Tiêu Chuẩn</strong><br><em>(Standard Full Menu)</em></td>
+              <td>Màn hình<br><em>(Hình chữ nhật bo góc)</em></td>
+              <td>
+                • Hiển thị khi sinh viên truy cập ngoài khung giờ cao điểm (khác 11:30 – 13:00).<br>
+                • Hiển thị đầy đủ thực đơn của quán kèm tag <code>⭐ Best-seller</code> và nút <code>[👉 Chọn món yêu thích]</code>.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>2. User Flow – Mô tả Hành trình Chi tiết (Flow A)</h3>
+        <div class="step-box">
+          <h4>Bước 1: Mở ứng dụng &amp; Quan sát Quick-Pick 3 kèm Trust Badges (A-SCR01)</h4>
+          <ul>
+            <li>Sinh viên mở app vào giờ nghỉ trưa. Màn hình chính <strong>A-SCR01</strong> hiển thị 3 tab phân loại: <strong>Cơm – Bún/Phở – Đồ ăn nhanh</strong>.</li>
+            <li>Thay vì danh sách dài, màn hình chỉ hiển thị <strong>đúng 3 quán tốt nhất (Quick-Pick 3)</strong> thỏa mãn: <em>Gần nhất + Đang vắng + Điểm vệ sinh cao</em>.</li>
+            <li>Trên từng quán gắn <strong>Cụm Nhãn "Trust Badges"</strong> to, rõ ràng (<em>“Quán Sạch sẽ”, “Lên món &lt;5p”, “Sinh viên HUST hay ăn”</em>) giúp sinh viên tin tưởng ngay lập tức.</li>
+          </ul>
+        </div>
+        <div class="step-box">
+          <h4>Bước 2: Rẽ nhánh lựa chọn theo nhu cầu của Sinh viên</h4>
+          <ul>
+            <li><strong>Nhánh 1 – Quá lười suy nghĩ &rarr; Bấm nút "Cứu đói" (One-tap Roulette):</strong> Sinh viên click vào nút lớn <code>[🎲 Cứu đói]</code>. Hệ thống bật <strong>Pop-up Kết Quả (A-POP01)</strong> tự động chốt 1 quán chất lượng cao kèm 1 món Best-seller. Sinh viên click <code>[✅ Chốt ngay món Best-seller]</code> để hoàn tất ngay lập tức (hoặc click <code>[🔄 Đổi gợi ý khác]</code> / <code>[📋 Xem thêm món của quán]</code>).</li>
+            <li><strong>Nhánh 2 – Tự chọn nhanh trong Quick-Pick 3:</strong> Sinh viên click chọn tab món (Cơm/Bún/Đồ ăn nhanh) và click vào <strong>1 trong 3 quán</strong> trên màn hình.</li>
+          </ul>
+        </div>
+        <div class="step-box">
+          <h4>Bước 3: Rẽ nhánh Điều kiện Khung giờ (11:30 – 13:00 vs. Ngoài giờ)</h4>
+          <ul>
+            <li><strong>Nếu đang trong khung giờ cao điểm (11:30 – 13:00):</strong> Hệ thống mở màn hình <strong>"Combo Giờ Cao Điểm" – Peak-Hour Express Menu (A-SCR02)</strong>, chỉ hiển thị 3–5 món chủ lực ra món &lt; 5 phút (ẩn toàn bộ món xào nấu phức tạp). Sinh viên click chọn món và hoàn tất trong vòng chưa đầy 3 phút.</li>
+            <li><strong>Nếu ngoài khung giờ cao điểm:</strong> Hệ thống mở màn hình <strong>Standard Full Menu (A-SCR03)</strong> hiển thị toàn bộ menu để sinh viên chọn món.</li>
+          </ul>
+        </div>
+
+        <h3>3. Sơ đồ Mermaid.js Flowchart – FLOW A (Bản chuẩn Chụp Màn Hình Nộp Bài)</h3>
+        <div class="legend-bar">
+          <strong>Chú giải Ký hiệu (Legend):</strong>
+          <span class="badge badge-screen">Màn hình (Bo góc)</span>
+          <span class="badge badge-primary">Nút bấm chính / Hành động (Chữ nhật Xanh)</span>
+          <span class="badge badge-condition">Điều kiện rẽ nhánh (Hình thoi Vàng)</span>
+          <span class="badge badge-popup">Pop-up / Trạng thái hệ thống (Viền nét đứt)</span>
+          <span class="badge badge-success">Kết quả thành công (Xanh lá)</span>
+        </div>
+
+        <div class="diagram-card">
+          <div class="diagram-title-tag">📸 SƠ ĐỒ A (FLOW A): GIẢI QUYẾT THÁCH THỨC 1 – CHỌN MÓN/QUÁN TRONG &lt; 3 PHÚT</div>
+          <pre class="mermaid">
+graph TD
+    classDef screen fill:#EFF6FF,stroke:#1D4ED8,stroke-width:2px,color:#1E3A8A,font-weight:bold;
+    classDef primaryAction fill:#2563EB,stroke:#1E40AF,stroke-width:2px,color:#FFFFFF,font-weight:bold;
+    classDef condition fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#92400E,font-weight:bold;
+    classDef popupSys fill:#F3E8FF,stroke:#7E22CE,stroke-width:2px,stroke-dasharray: 6 4,color:#581C87,font-weight:bold;
+    classDef badgeInfo fill:#ECFDF5,stroke:#059669,stroke-width:1.5px,stroke-dasharray: 4 3,color:#065F46;
+    classDef success fill:#10B981,stroke:#047857,stroke-width:2.5px,color:#FFFFFF,font-weight:bold;
+
+    A_START("🏠 Màn hình chính: Quick-Pick 3 (A-SCR01)<br/>────────────────────────────<br/>• Bộ lọc 3 nhóm: [🍚 Cơm] | [🍜 Bún/Phở] | [🥖 Đồ ăn nhanh]<br/>• Chỉ hiển thị ĐÚNG 3 QUÁN TỐT NHẤT<br/>  (Gần nhất + Đang vắng + Điểm vệ sinh cao)"):::screen
+
+    A_BADGES["🛡️ Cụm Nhãn 'Trust Badges' (Chứng nhận SV)<br/>Hiển thị to & rõ trên từng quán:<br/>✔ 'Quán Sạch sẽ' | ✔ 'Lên món <5p' | ✔ 'SV HUST hay ăn'"]:::badgeInfo
+
+    A_START --- A_BADGES
+    A_BADGES --> A_DECIDE{"🤔 Sinh viên chọn cách<br/>ra quyết định?"}:::condition
+
+    A_DECIDE -->|"Quá lười suy nghĩ"| A_BTN_ROULETTE["🎲 Click Nút lớn 'CỨU ĐÓI'<br/>(One-tap Roulette)"]:::primaryAction
+    A_BTN_ROULETTE -->|"Hệ thống tự động lọc"| A_POP_ROULETTE("🎰 Pop-up Kết Quả 'Cứu Đói' (A-POP01)<br/>────────────────────────────<br/>• Tự động chốt 1 Quán chất lượng cao (kèm Trust Badges)<br/>• Gợi ý ngay 1 Món Best-seller (Ra món <5p)"):::popupSys
+
+    A_POP_ROULETTE --> A_ROULETTE_ACT{"👆 Phản hồi của<br/>Sinh viên?"}:::condition
+    A_ROULETTE_ACT -->|"Click 'Đổi gợi ý khác'"| A_BTN_ROULETTE
+    A_ROULETTE_ACT -->|"Click 'Chốt ngay món Best-seller'"| A_SUCCESS
+    A_ROULETTE_ACT -->|"Click 'Xem thêm món của quán'"| A_CHECK_TIME
+
+    A_DECIDE -->|"Tự chọn nhanh (<10s)"| A_ACT_FILTER["👆 Click Tab [Cơm / Bún-Phở / Đồ ăn nhanh]<br/>& Click chọn 1 trong 3 quán ở Quick-Pick 3"]:::primaryAction
+    A_ACT_FILTER -->|"Tin tưởng nhờ Trust Badges"| A_CHECK_TIME
+
+    A_CHECK_TIME{"🕒 Kiểm tra khung giờ<br/>hiện tại?"}:::condition
+
+    A_CHECK_TIME -->|"Trong giờ cao điểm<br/>(11:30 – 13:00)"| A_SCR_EXPRESS("⚡ Màn hình 'Combo Giờ Cao Điểm' (A-SCR02)<br/>(Peak-Hour Express Menu)<br/>────────────────────────────<br/>• CHỈ hiển thị 3 – 5 món/combo chủ lực (<5 phút)<br/>• Loại bỏ hoàn toàn các món xào nấu phức tạp"):::screen
+
+    A_CHECK_TIME -->|"Ngoài giờ cao điểm<br/>(Khác 11:30 – 13:00)"| A_SCR_FULL("📋 Màn hình Menu Tiêu Chuẩn (A-SCR03)<br/>(Standard Full Menu)<br/>────────────────────────────<br/>• Hiển thị đầy đủ danh sách món ăn của quán<br/>• Gắn nhãn nổi bật các món Best-seller"):::screen
+
+    A_SCR_EXPRESS -->|"Click 'Chọn món chủ lực'"| A_ACT_SELECT["✅ Xác nhận chọn món ăn"]:::primaryAction
+    A_SCR_FULL -->|"Click 'Chọn món yêu thích'"| A_ACT_SELECT
+
+    A_ACT_SELECT --> A_SUCCESS("🎉 HOÀN TẤT CHỌN QUÁN & MÓN TRONG < 3 PHÚT!<br/>(Tin tưởng tuyệt đối - Không tốn sức suy nghĩ)<br/>👉 Chuyển tiếp sang Đặt trước (Flow B)"):::success
+          </pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- FLOW B SECTION -->
+    <!-- ================================================================= -->
+    <div class="flow-block">
+      <div class="flow-header-banner flow-b">
+        <h2>SƠ ĐỒ B (FLOW B): GIẢI QUYẾT THÁCH THỨC 2</h2>
+        <span>⏱️ Loại bỏ cảm giác bị thời gian rượt đuổi trong 45 phút • Đặt trước đến là ăn • Kịp giờ vào lớp</span>
+      </div>
+
+      <div class="flow-content">
+        <h3>1. Screen Inventory – Danh sách Màn hình (Flow B)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 110px;">Mã MH</th>
+              <th style="width: 230px;">Tên Màn hình / Pop-up</th>
+              <th style="width: 170px;">Loại Khối (Shape)</th>
+              <th>Các Thành phần UI Chính (Nút bấm, Pop-up, Badge,...)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-screen">B-SCR01</span></td>
+              <td><strong>Màn hình Quán &amp; Hiển thị ETA</strong><br><em>(Live ETA Display)</em></td>
+              <td>Màn hình<br><em>(Hình chữ nhật bo góc)</em></td>
+              <td>
+                • <strong>Badge ETA (Thời gian chờ dự kiến):</strong> Hiển thị trực quan <em>"Thời gian làm món trung bình hiện tại"</em>.<br>
+                • Trạng thái bình thường (<code>&le; 15p</code>): Nhãn Xanh <code>🟢 Đang vắng: Chờ ~5p</code>.<br>
+                • Trạng thái quá tải (<code>&gt; 15p</code>): Nhãn Đỏ <code>🔴 Quá tải: Chờ &gt; 15p</code>.
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-warning">B-POP01</span></td>
+              <td><strong>Pop-up Cảnh Báo Đỏ Quá Tải</strong><br><em>(Overload Warning &gt; 15p)</em></td>
+              <td>Pop-up Cảnh báo<br><em>(Viền nét đứt, Đỏ/Cam)</em></td>
+              <td>
+                • Hiển thị cảnh báo màu đỏ khi quán có thời gian chờ <strong>&gt; 15 phút</strong>: <em>"🚨 Cảnh báo: Quán đang quá tải! Nguy cơ muộn học!"</em>.<br>
+                • <strong>Nút Cam/Đỏ khuyên dùng:</strong> <code>[🔄 Né quán đông – Đổi sang quán đang vắng (&lt;5p)]</code>.<br>
+                • <strong>Nút Phụ:</strong> <code>[Vẫn chấp nhận chờ]</code>.
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-screen">B-SCR02</span></td>
+              <td><strong>"Đặt món trước, Đến là ăn"</strong><br><em>(Lean Pre-order Screen)</em></td>
+              <td>Màn hình<br><em>(Hình chữ nhật bo góc)</em></td>
+              <td>
+                • Hiển thị món ăn đã chọn và giá trọn gói.<br>
+                • <strong>Bộ chọn Thời gian dự kiến đến quán:</strong> <code>[🏃 5 phút nữa em tới]</code> | <code>[🚶 10 phút nữa tới]</code> | <code>[🕒 15 phút nữa tới]</code>.<br>
+                • <strong>Nút Primary:</strong> <code>[🚀 Bấm "Đặt trước"]</code> (gửi đơn kèm giờ đến cho quán).
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-popup">B-SYS01</span></td>
+              <td><strong>Đồng bộ Đơn &amp; Giờ hẹn với Quán</strong><br><em>(System Kitchen Sync)</em></td>
+              <td>Trạng thái Hệ thống<br><em>(Khung viền nét đứt)</em></td>
+              <td>
+                • Hệ thống tự động gửi đơn đặt trước + mốc thời gian sinh viên tới quán xuống bếp để quán chủ động nấu khớp giờ.
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-screen">B-SCR03</span></td>
+              <td><strong>Order Status Tracker</strong><br><em>(Trạng thái đơn hàng 3 bước)</em></td>
+              <td>Màn hình<br><em>(Hình chữ nhật bo góc)</em></td>
+              <td>
+                • Hiển thị Mã nhận món nhanh (VD: <strong>#A12</strong>).<br>
+                • <strong>Thanh trạng thái 3 bước cực kỳ đơn giản:</strong><br>
+                &nbsp;&nbsp;<code>(1) Đã nhận đơn</code> &rarr; <code>(2) Đang làm món</code> &rarr; <code>(3) Đã sẵn sàng</code>.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>2. User Flow – Mô tả Hành trình Chi tiết (Flow B)</h3>
+        <div class="step-box green">
+          <h4>Bước 1: Xem ETA (Thời gian chờ dự kiến) &amp; Rẽ nhánh Cảnh báo Quá tải (B-SCR01 &rarr; B-POP01)</h4>
+          <ul>
+            <li>Trên màn hình quán ăn <strong>B-SCR01</strong>, sinh viên nhìn thấy ngay <strong>"Thời gian làm món trung bình hiện tại" (ETA)</strong>.</li>
+            <li><strong>Nếu quán đang quá tải (Thời gian chờ &gt; 15 phút):</strong> Hệ thống bật ngay <strong>Pop-up Cảnh báo màu đỏ (B-POP01)</strong> để sinh viên né, đồng thời gợi ý đổi sang quán tương tự đang vắng (&lt; 5p). Sinh viên click <code>[🔄 Né quán đông – Đổi quán vắng]</code> để chuyển sang quán thông thoáng.</li>
+            <li><strong>Nếu quán đang vắng / bình thường (Thời gian chờ &le; 15 phút):</strong> Sinh viên tiến thẳng sang màn hình Đặt trước <strong>B-SCR02</strong>.</li>
+          </ul>
+        </div>
+        <div class="step-box green">
+          <h4>Bước 2: Đặt món trước, Đến là ăn – Lean Pre-order (B-SCR02 &rarr; B-SYS01)</h4>
+          <ul>
+            <li>Tại màn hình <strong>Lean Pre-order (B-SCR02)</strong>, sinh viên kiểm tra món đã chọn, chọn mốc <strong>Thời gian dự kiến đến quán</strong> (VD: click chọn <em>"5 phút nữa em tới"</em>) và bấm nút <strong><code>[🚀 Đặt trước]</code></strong>.</li>
+            <li>Hệ thống <strong>B-SYS01</strong> gửi ngay đơn hàng kèm thời gian dự kiến đến quán cho chủ quán, đồng thời sinh viên bắt đầu đi bộ từ giảng đường ra quán.</li>
+          </ul>
+        </div>
+        <div class="step-box green">
+          <h4>Bước 3: Theo dõi Order Status Tracker 3 bước &amp; Đến quán ăn ngay (B-SCR03)</h4>
+          <ul>
+            <li>Trong lúc đang đi bộ ra quán, sinh viên theo dõi màn hình <strong>Order Status Tracker (B-SCR03)</strong> với 3 bước trực quan:
+              <ol>
+                <li><strong>(1) Đã nhận đơn:</strong> Quán đã xác nhận đơn và giữ chỗ.</li>
+                <li><strong>(2) Đang làm món:</strong> Bếp chế biến món ăn khớp với thời gian sinh viên di chuyển.</li>
+                <li><strong>(3) Đã sẵn sàng:</strong> Đồ ăn đã lên mâm nóng hổi đúng lúc sinh viên vừa bước tới quán.</li>
+              </ol>
+            </li>
+            <li>Sinh viên đến quán là có đồ ăn ngay mà không phải chờ đợi, thong thả ăn trưa và quay lại lớp học đúng giờ trong khung 45 phút.</li>
+          </ul>
+        </div>
+
+        <h3>3. Sơ đồ Mermaid.js Flowchart – FLOW B (Bản chuẩn Chụp Màn Hình Nộp Bài)</h3>
+        <div class="legend-bar">
+          <strong>Chú giải Ký hiệu (Legend):</strong>
+          <span class="badge badge-screen">Màn hình (Bo góc)</span>
+          <span class="badge badge-primary">Nút bấm chính / Hành động (Chữ nhật Xanh)</span>
+          <span class="badge badge-condition">Điều kiện rẽ nhánh (Hình thoi Vàng)</span>
+          <span class="badge badge-warning">Cảnh báo Quá tải &gt;15p (Đỏ/Cam Viền đứt)</span>
+          <span class="badge badge-popup">Trạng thái hệ thống (Viền nét đứt)</span>
+          <span class="badge badge-success">Hoàn tất / Món sẵn sàng (Xanh lá)</span>
+        </div>
+
+        <div class="diagram-card">
+          <div class="diagram-title-tag">📸 SƠ ĐỒ B (FLOW B): GIẢI QUYẾT THÁCH THỨC 2 – LÀM CHỦ QUỸ THỜI GIAN 45 PHÚT</div>
+          <pre class="mermaid">
+graph TD
+    classDef screen fill:#EFF6FF,stroke:#1D4ED8,stroke-width:2px,color:#1E3A8A,font-weight:bold;
+    classDef primaryAction fill:#2563EB,stroke:#1E40AF,stroke-width:2px,color:#FFFFFF,font-weight:bold;
+    classDef condition fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#92400E,font-weight:bold;
+    classDef warningAlert fill:#FEE2E2,stroke:#DC2626,stroke-width:3px,stroke-dasharray: 6 4,color:#991B1B,font-weight:bold;
+    classDef warningAction fill:#EA580C,stroke:#C2410C,stroke-width:2px,color:#FFFFFF,font-weight:bold;
+    classDef systemState fill:#F3E8FF,stroke:#7E22CE,stroke-width:2px,stroke-dasharray: 5 5,color:#581C87;
+    classDef stepTracker fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0C4A6E,font-weight:bold;
+    classDef success fill:#10B981,stroke:#047857,stroke-width:2.5px,color:#FFFFFF,font-weight:bold;
+
+    B_START("⏱️ Màn hình Quán ăn & Hiển thị ETA (B-SCR01)<br/>────────────────────────────<br/>• Hiển thị trực quan 'Thời gian làm món TB hiện tại'<br/>• Cập nhật theo thời gian thực ngay trên thẻ quán"):::screen
+
+    B_START -->|"Sinh viên xem quán"| B_COND_ETA{"🔍 Kiểm tra ETA<br/>(Thời gian chờ hiện tại)?"}:::condition
+
+    B_COND_ETA -->|"🔴 Quá tải (Chờ > 15 phút)"| B_POP_WARN("🚨 Pop-up CẢNH BÁO ĐỎ QUÁ TẢI (B-POP01)<br/>────────────────────────────<br/>⚠️ 'Quán đang quá tải (Chờ > 15p)! Nguy cơ muộn học!'<br/>• Đề xuất ngay 1 quán tương tự đang vắng (<5p)"):::warningAlert
+
+    B_POP_WARN -->|"Click 'Né quán đông - Đổi quán vắng'"| B_ACT_AVOID["🔄 Chuyển sang Quán đang vắng (ETA < 5p)"]:::warningAction
+    B_ACT_AVOID --> B_SCR_PREORDER
+
+    B_POP_WARN -.->|"Click 'Vẫn chấp nhận chờ'"| B_SCR_PREORDER
+
+    B_COND_ETA -->|"🟢 Đang vắng / Bình thường (Chờ <= 15p)"| B_SCR_PREORDER("🛒 Màn hình 'Đặt món trước, Đến là ăn' (B-SCR02)<br/>(Lean Pre-order Screen)<br/>────────────────────────────<br/>• Món ăn đã chọn + Giá trọn gói<br/>• Bộ chọn giờ đến: [5 phút nữa tới] | [10p nữa tới] | [15p nữa tới]"):::screen
+
+    B_SCR_PREORDER -->|"Nhập thời gian đến ('5 phút nữa em tới')"| B_ACT_PREORDER["🚀 Click Nút 'ĐẶT TRƯỚC'<br/>(Gửi đơn kèm Thời gian dự kiến đến quán)"]:::primaryAction
+
+    B_ACT_PREORDER --> B_SYS_SYNC("📡 Hệ thống Đồng bộ Đơn & Giờ hẹn (B-SYS01)<br/>Gửi thông báo tới quán: 'Khách đặt trước - 5 phút nữa tới'<br/>Sinh viên bắt đầu đi bộ từ trường ra quán"):::systemState
+
+    B_SYS_SYNC --> B_SCR_TRACKER("📱 Màn hình Order Status Tracker (B-SCR03)<br/>────────────────────────────<br/>Hiển thị Mã nhận món (#A12) & Thanh trạng thái 3 bước:"):::screen
+
+    B_SCR_TRACKER --> B_STEP1["① Bước 1: ĐÃ NHẬN ĐƠN<br/>(Quán đã xác nhận đơn & giữ chỗ cho sinh viên)"]:::stepTracker
+    B_STEP1 -->|"Bếp căn giờ nấu trong lúc SV đang đi bộ"| B_STEP2["② Bước 2: ĐANG LÀM MÓN<br/>(Chế biến tốc độ cao < 5 phút)"]:::stepTracker
+    B_STEP2 -->|"Món ăn hoàn tất & Gửi thông báo rung"| B_STEP3("③ Bước 3: ĐÃ SẴN SÀNG!<br/>(Đồ ăn đã lên mâm nóng hổi)"):::success
+
+    B_STEP3 -->|"SV vừa đi bộ tới quán -> Đưa mã #A12"| B_END("🎓 ĐẾN LÀ ĂN NGAY – KHÔNG PHẢI CHỜ ĐỢI!<br/>Hoàn tất bữa trưa thong thả, quay lại lớp đúng giờ (<45p)"):::success
+          </pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

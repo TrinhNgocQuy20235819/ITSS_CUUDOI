@@ -1,0 +1,19 @@
+{
+  "name": "hust-lunch-express",
+  "version": "2.0.0",
+  "description": "HUST Lunch Express - Fullstack MVP (Phase 2) chuẩn khung mẫu Figma & tiến độ ITSS2",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/api.test.js"
+  },
+  "keywords": [
+    "hust",
+    "itss2",
+    "lunch-express",
+    "sqlite",
+    "google-maps"
+  ],
+  "author": "ITSS2 - MVP資料_火1_リドサティ",
+  "license": "MIT"
+}
