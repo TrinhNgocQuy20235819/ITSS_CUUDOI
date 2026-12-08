@@ -34,7 +34,8 @@ function isWritableDir(dir) {
 
 function loadSqliteModule() {
   try {
-    return require('node:sqlite');
+    const modName = 'node:' + 'sqlite';
+    return require(modName);
   } catch {
     return null;
   }

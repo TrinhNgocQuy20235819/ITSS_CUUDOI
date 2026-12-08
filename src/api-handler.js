@@ -1,12 +1,11 @@
-const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { URL } = require('node:url');
-const { getStore, hashPassword, HUST_CENTER } = require('./src/store');
+const { getStore, hashPassword, HUST_CENTER } = require('./store');
 
-// Load .env thủ công (không cần phụ thuộc dotenv bên ngoài)
+// Load .env thủ công ở môi trường local (bỏ qua nếu không có)
 function loadEnv() {
-  const envPath = path.join(__dirname, '.env');
+  const envPath = path.join(__dirname, '..', '.env');
   if (!fs.existsSync(envPath)) return;
   const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
   for (const line of lines) {
@@ -23,23 +22,10 @@ function loadEnv() {
 }
 loadEnv();
 
-const PORT = Number(process.env.PORT) || 3000;
 const VALID_CATEGORIES = new Set(['com', 'bun_pho', 'fast_food', 'all']);
 const VALID_BADGES = new Set(['clean', 'under_5min', 'hust_favorite']);
 const VALID_CROWD = new Set(['empty', 'medium', 'crowded']);
 const VALID_ORDER_STATUS = new Set(['received', 'preparing', 'ready']);
-
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon'
-};
 
 function setCorsHeaders(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -72,7 +58,6 @@ function sendError(res, statusCode, detail) {
 }
 
 function readJsonBody(req) {
-  // Hỗ trợ cả môi trường Vercel (req.body đã parse sẵn) lẫn Node http raw stream
   if (req.body && typeof req.body === 'object') {
     return Promise.resolve(req.body);
   }
@@ -139,9 +124,6 @@ function slugify(str) {
     .slice(0, 42);
 }
 
-// =====================================================================
-// API ROUTER (Dùng chung cho cả Local Node Server & Vercel Serverless)
-// =====================================================================
 async function handleApi(req, res, urlObj) {
   const store = getStore();
   const parsedUrl = urlObj || new URL(req.url, `http://${req.headers?.host || 'localhost'}`);
@@ -155,7 +137,6 @@ async function handleApi(req, res, urlObj) {
   }
 
   try {
-    // 0. Health check
     if (method === 'GET' && pathname === '/api/health') {
       return sendOk(res, {
         ok: true,
@@ -164,7 +145,6 @@ async function handleApi(req, res, urlObj) {
       });
     }
 
-    // 0b. Auth: Đăng ký tài khoản sinh viên
     if (method === 'POST' && pathname === '/api/auth/register') {
       const body = await readJsonBody(req);
       const fullName = String(body.full_name || '').trim();
@@ -198,7 +178,6 @@ async function handleApi(req, res, urlObj) {
       return sendOk(res, { user, token: `hust-token-${id}` }, 'Đăng ký thành công', 201);
     }
 
-    // 0c. Auth: Đăng nhập bằng Email / MSSV / SĐT
     if (method === 'POST' && pathname === '/api/auth/login') {
       const body = await readJsonBody(req);
       const identifier = String(body.identifier || body.email || '').trim();
@@ -225,7 +204,6 @@ async function handleApi(req, res, urlObj) {
       }, 'Đăng nhập thành công');
     }
 
-    // 1. GET /api/restaurants/quick-pick?category=...
     if (method === 'GET' && pathname === '/api/restaurants/quick-pick') {
       const category = parsedUrl.searchParams.get('category') || 'all';
       if (!VALID_CATEGORIES.has(category)) {
@@ -247,7 +225,6 @@ async function handleApi(req, res, urlObj) {
       return sendOk(res, top3, `Đã chọn Top ${top3.length} quán tối ưu nhất`);
     }
 
-    // 2. GET /api/restaurants/hunger-rescue?exclude_restaurant_id=...
     if (method === 'GET' && pathname === '/api/restaurants/hunger-rescue') {
       const excludeId = parsedUrl.searchParams.get('exclude_restaurant_id') || '';
       const category = parsedUrl.searchParams.get('category') || 'all';
@@ -255,7 +232,7 @@ async function handleApi(req, res, urlObj) {
         return sendError(res, 400, 'category không hợp lệ');
       }
 
-      let candidates = store
+      const candidates = store
         .getAllRestaurants(category)
         .filter((r) => r.hygiene_score >= 4.0 && r.eta_minutes <= 15);
 
@@ -271,7 +248,6 @@ async function handleApi(req, res, urlObj) {
       return sendOk(res, { restaurant: chosen, best_seller: chosen.best_seller });
     }
 
-    // 3. GET /api/restaurants?badge=...&category=...&q=...
     if (method === 'GET' && pathname === '/api/restaurants') {
       const category = parsedUrl.searchParams.get('category') || 'all';
       const badge = parsedUrl.searchParams.get('badge') || '';
@@ -299,7 +275,6 @@ async function handleApi(req, res, urlObj) {
       return sendOk(res, result);
     }
 
-    // 4. GET & PATCH /api/restaurants/:id/eta
     const etaMatch = pathname.match(/^\/api\/restaurants\/([^/]+)\/eta$/);
     if (etaMatch) {
       const id = decodeURIComponent(etaMatch[1]);
@@ -333,7 +308,6 @@ async function handleApi(req, res, urlObj) {
       }
     }
 
-    // 5. GET /api/restaurants/:id/express-menu
     const menuMatch = pathname.match(/^\/api\/restaurants\/([^/]+)\/express-menu$/);
     if (method === 'GET' && menuMatch) {
       const id = decodeURIComponent(menuMatch[1]);
@@ -356,7 +330,6 @@ async function handleApi(req, res, urlObj) {
       });
     }
 
-    // 6. GET /api/restaurants/:id
     const detailMatch = pathname.match(/^\/api\/restaurants\/([^/]+)$/);
     if (method === 'GET' && detailMatch) {
       const id = decodeURIComponent(detailMatch[1]);
@@ -373,7 +346,6 @@ async function handleApi(req, res, urlObj) {
       });
     }
 
-    // 7. GET & POST /api/orders
     if (method === 'GET' && pathname === '/api/orders') {
       const userId = parsedUrl.searchParams.get('user_id') || '';
       return sendOk(res, store.getOrdersByUser(userId));
@@ -475,7 +447,6 @@ async function handleApi(req, res, urlObj) {
       return sendOk(res, createdOrder, 'Đặt trước thành công', 201);
     }
 
-    // 8. PATCH /api/orders/:orderId/status
     const orderStatusMatch = pathname.match(/^\/api\/orders\/([^/]+)\/status$/);
     if (method === 'PATCH' && orderStatusMatch) {
       const orderId = decodeURIComponent(orderStatusMatch[1]);
@@ -491,7 +462,6 @@ async function handleApi(req, res, urlObj) {
       return sendOk(res, updated);
     }
 
-    // 9. GET /api/orders/:orderId
     const orderGetMatch = pathname.match(/^\/api\/orders\/([^/]+)$/);
     if (method === 'GET' && orderGetMatch) {
       const orderId = decodeURIComponent(orderGetMatch[1]);
@@ -500,7 +470,6 @@ async function handleApi(req, res, urlObj) {
       return sendOk(res, existing);
     }
 
-    // 10. Google Maps & OpenStreetMap Integration
     if (method === 'GET' && pathname === '/api/maps/config') {
       return sendOk(res, {
         has_google_maps_key: Boolean(process.env.GOOGLE_MAPS_API_KEY),
@@ -619,58 +588,4 @@ function upsertExternalPlaces(store, places, source) {
   return count;
 }
 
-// =====================================================================
-// STATIC FILE SERVER + SPA FALLBACK (Local HTTP Server)
-// =====================================================================
-function serveStatic(req, res, urlObj) {
-  let reqPath = decodeURIComponent(urlObj.pathname);
-  if (reqPath === '/') reqPath = '/index.html';
-
-  const safePath = path.normalize(path.join(__dirname, reqPath));
-  if (!safePath.startsWith(__dirname)) {
-    res.writeHead(403);
-    return res.end('Forbidden');
-  }
-
-  let fileToServe = safePath;
-  if (!fs.existsSync(fileToServe) || fs.statSync(fileToServe).isDirectory()) {
-    fileToServe = path.join(__dirname, 'index.html');
-  }
-
-  const ext = path.extname(fileToServe).toLowerCase();
-  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-
-  fs.readFile(fileToServe, (err, content) => {
-    if (err) {
-      res.writeHead(500);
-      return res.end('Internal Server Error');
-    }
-    res.writeHead(200, { 'Content-Type': contentType });
-    res.end(content);
-  });
-}
-
-function createAppServer() {
-  getStore();
-  return http.createServer(async (req, res) => {
-    const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-    if (req.method.toUpperCase() === 'OPTIONS') {
-      setCorsHeaders(res);
-      res.writeHead(204);
-      return res.end();
-    }
-    if (urlObj.pathname.startsWith('/api/')) {
-      return handleApi(req, res, urlObj);
-    }
-    return serveStatic(req, res, urlObj);
-  });
-}
-
-if (require.main === module) {
-  const server = createAppServer();
-  server.listen(PORT, () => {
-    console.log(`HUST Lunch Express server running at http://localhost:${PORT}`);
-  });
-}
-
-module.exports = { createAppServer, handleApi };
+module.exports = { handleApi };

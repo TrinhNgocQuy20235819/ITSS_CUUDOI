@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createAppServer } = require('../server');
+const { createAppServer } = require('../src/local-server');
 
 let server;
 let baseUrl;
