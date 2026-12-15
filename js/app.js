@@ -31,17 +31,30 @@
     clean: '🛡️'
   };
 
+  const BUILDINGS = [
+    { id: 'library_tqb', label: '📍 Thư viện Tạ Quang Bửu' },
+    { id: 'd3_d5', label: '🏛️ Nhà D3 - D5' },
+    { id: 'parabol', label: '⛩️ Cổng Parabol' },
+    { id: 'ktx_b10', label: '🏠 KTX B1 - B10' }
+  ];
+
   // Global Frontend State (Task No.2)
   const state = {
     step: 1,
     category: 'all', // 'all' | 'com' | 'bun_pho' | 'fast_food'
+    building: 'library_tqb',
+    maxPrice: '', // '' | '35000'
+    showAllRestaurants: false,
     searchQuery: '',
-    totalRestaurants: 15,
+    totalRestaurants: 52,
     quickPickList: [],
     searchResults: [],
     allRestaurants: [],
 
-    currentDetail: null, // { restaurant, menus, alternative_restaurant }
+    currentDetail: null, // { restaurant, menus, alternative_restaurant, reviews }
+    reviewsList: [],
+    showReviewForm: false,
+    editingReviewId: null,
     menuMode: 'auto', // 'auto' | 'peak' | 'full'
     isPeakModeActive: true,
     showEmbeddedGmap: false,
@@ -51,6 +64,7 @@
 
     arrivalMinutes: 5,
     paymentMethod: 'cash',
+    usePoints: false,
     customerNote: '',
 
     activeOrder: null,
@@ -63,6 +77,7 @@
     mapInstance: null,
     mapMarkersLayer: null,
     mapFilter: 'all',
+    ordersFilter: 'all',
     overloadBypassedId: null,
 
     currentUser: null,
@@ -97,6 +112,8 @@
     navAuthLabel: document.getElementById('navAuthLabel'),
     modalAuth: document.getElementById('modalAuth'),
     modalMomoQr: document.getElementById('modalMomoQr'),
+    btnToggleOrdersModal: document.getElementById('btnToggleOrdersModal'),
+    modalOrders: document.getElementById('modalOrders'),
     toast: document.getElementById('appToast')
   };
 
@@ -227,13 +244,14 @@
     updateStepperUI(1);
 
     try {
+      const filterOpts = { building: state.building, maxPrice: state.maxPrice };
       const [qpRes, allRes] = await Promise.all([
-        window.API.getQuickPick(state.category),
-        window.API.getRestaurants({ category: 'all' })
+        window.API.getQuickPick(state.category, filterOpts),
+        window.API.getRestaurants({ category: 'all', ...filterOpts })
       ]);
       state.quickPickList = qpRes.data || [];
       state.allRestaurants = allRes.data || [];
-      state.totalRestaurants = state.allRestaurants.length || 15;
+      state.totalRestaurants = state.allRestaurants.length || 52;
     } catch (err) {
       showToast(err.message);
     }
@@ -340,16 +358,47 @@
     const container = document.getElementById('homeListSection');
     if (!container) return;
 
+    const filterOpts = { building: state.building, maxPrice: state.maxPrice };
+    const filterBarHtml = `
+      <div class="filter-bar-wrap">
+        <div class="filter-group">
+          <span class="filter-label">Ngân sách:</span>
+          <button type="button" class="cat-pill ${!state.maxPrice ? 'active' : ''}" data-budget="">Tất cả giá</button>
+          <button type="button" class="cat-pill ${state.maxPrice === '35000' ? 'active' : ''}" data-budget="35000">💸 ≤ 35.000đ</button>
+        </div>
+        <div class="filter-group">
+          <label for="buildingRouteSelect" class="filter-label">Tiết sau học ở:</label>
+          <select id="buildingRouteSelect" class="building-select">
+            ${BUILDINGS.map((b) => `<option value="${b.id}" ${state.building === b.id ? 'selected' : ''}>${b.label}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    `;
+
+    const bindFilterControls = () => {
+      container.querySelectorAll('[data-budget]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.maxPrice = btn.getAttribute('data-budget') || '';
+          updateHomeRestaurantSection();
+        });
+      });
+      document.getElementById('buildingRouteSelect')?.addEventListener('change', (e) => {
+        state.building = e.target.value;
+        updateHomeRestaurantSection();
+      });
+    };
+
     const q = state.searchQuery.trim();
     if (q) {
       try {
-        const res = await window.API.getRestaurants({ category: 'all', q });
+        const res = await window.API.getRestaurants({ category: state.category, q, ...filterOpts });
         state.searchResults = res.data || [];
       } catch {
         state.searchResults = [];
       }
 
       container.innerHTML = `
+        ${filterBarHtml}
         <div class="section-head-row">
           <div>
             <h2 class="section-title">Kết quả cho “${escHtml(q)}”</h2>
@@ -358,22 +407,30 @@
         </div>
         ${
           state.searchResults.length === 0
-            ? `<div class="empty-search-box">Không tìm thấy quán nào. Thử bấm <button type="button" id="btnEmptyRoulette">Cứu Đói</button> nhé!</div>`
+            ? `<div class="empty-search-box">Không tìm thấy quán nào. Thử bỏ bộ lọc hoặc bấm <button type="button" id="btnEmptyRoulette">Cứu Đói</button> nhé!</div>`
             : `<div class="cards-grid">${state.searchResults.map((r, i) => renderRestaurantCard(r, i + 1)).join('')}</div>`
         }
       `;
 
+      bindFilterControls();
       document.getElementById('btnEmptyRoulette')?.addEventListener('click', openRouletteModal);
       bindRestaurantCardClicks(container);
       return;
     }
 
-    // Chế độ Quick-Pick 3 mặc định
+    // Chế độ Quick-Pick 3 hoặc Xem toàn bộ quán
+    let displayList = [];
     try {
-      const qp = await window.API.getQuickPick(state.category);
+      const [qp, all] = await Promise.all([
+        window.API.getQuickPick(state.category, filterOpts),
+        window.API.getRestaurants({ category: state.category, ...filterOpts })
+      ]);
       state.quickPickList = qp.data || [];
+      const catAll = all.data || [];
+      state.totalRestaurants = catAll.length;
+      displayList = state.showAllRestaurants ? catAll : state.quickPickList;
     } catch {
-      // ignore
+      displayList = state.quickPickList;
     }
 
     const categories = [
@@ -384,10 +441,11 @@
     ];
 
     container.innerHTML = `
+      ${filterBarHtml}
       <div class="section-head-row">
         <div>
-          <h2 class="section-title">Quick-Pick 3</h2>
-          <p class="section-sub">Chỉ 3 quán tốt nhất lúc này: gần nhất • đang vắng • vệ sinh cao</p>
+          <h2 class="section-title">${state.showAllRestaurants ? `Danh sách quán quanh HUST (${displayList.length})` : 'Quick-Pick 3'}</h2>
+          <p class="section-sub">Chỉ ưu tiên quán đang vắng • gần tòa nhà bạn chọn • vệ sinh cao</p>
         </div>
         <div class="cat-pills">
           ${categories
@@ -400,16 +458,34 @@
             .join('')}
         </div>
       </div>
-      <div class="cards-grid">
-        ${state.quickPickList.map((r, i) => renderRestaurantCard(r, i + 1)).join('')}
+      ${
+        displayList.length === 0
+          ? `<div class="empty-search-box">Không có quán khớp bộ lọc hiện tại. <button type="button" id="btnResetFiltersEmpty">Bỏ lọc giá</button></div>`
+          : `<div class="cards-grid">${displayList.map((r, i) => renderRestaurantCard(r, i + 1)).join('')}</div>`
+      }
+      <div class="browse-all-bar">
+        <span style="font-size:13px; color:#6B7280;">Đang hiển thị ${displayList.length} quán thực tế quanh ĐHBK Hà Nội</span>
+        <button type="button" class="btn-outline" id="btnToggleShowAll">
+          ${state.showAllRestaurants ? '⬆ Thu gọn về Quick-Pick 3' : '📋 Xem thêm tất cả quán quanh HUST'}
+        </button>
       </div>
     `;
 
-    container.querySelectorAll('.cat-pill').forEach((btn) => {
+    bindFilterControls();
+    container.querySelectorAll('.cat-pill[data-cat]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.category = btn.getAttribute('data-cat');
         updateHomeRestaurantSection();
       });
+    });
+    document.getElementById('btnToggleShowAll')?.addEventListener('click', () => {
+      state.showAllRestaurants = !state.showAllRestaurants;
+      updateHomeRestaurantSection();
+    });
+    document.getElementById('btnResetFiltersEmpty')?.addEventListener('click', () => {
+      state.maxPrice = '';
+      state.category = 'all';
+      updateHomeRestaurantSection();
     });
 
     bindRestaurantCardClicks(container);
@@ -420,6 +496,8 @@
     const statusText = overloaded
       ? `Quá tải • Chờ ~${r.eta_minutes}p`
       : `Đang vắng • Chờ ~${r.eta_minutes}p`;
+    const minsAgo = r.eta_updated_minutes_ago ?? 1;
+    const activeOrders = r.active_orders_count || 0;
 
     return `
       <article class="rest-card ${overloaded ? 'is-overloaded' : ''}" data-res-id="${escHtml(r.id)}">
@@ -438,8 +516,16 @@
           <div class="rest-meta-row">
             <span class="star">★</span>
             <strong>${r.hygiene_score}</strong>
-            <span>(${formatReviews(r.review_count)}) • ${r.distance_meters}m</span>
+            <span>(${formatReviews(r.review_count)}) • ${r.distance_meters}m (${r.walk_minutes}p)</span>
           </div>
+
+          <div class="eta-proof-strip">
+            <span>🕒 Cập nhật ${minsAgo}p trước</span>
+            <span>•</span>
+            <span><strong>${activeOrders}</strong> đơn đang chờ</span>
+          </div>
+
+          <div class="portion-tag">🍱 ${escHtml(r.portion_note || 'Suất đầy đặn chuẩn HUST')}</div>
 
           <div class="trust-badges-row">
             ${renderTrustBadges(r.trust_badges_vi)}
@@ -483,9 +569,12 @@
       ]);
 
       state.currentDetail = detailRes.data;
+      state.reviewsList = detailRes.data.reviews || [];
       state.isPeakModeActive = menuRes.data.is_peak_mode;
       const restaurant = detailRes.data.restaurant;
-      const menus = menuRes.data.menus;
+      const allMenus = detailRes.data.menus || [];
+      const menus = (menuRes.data.menus || []).filter((m) => !m.is_addon);
+      const addonMenus = allMenus.filter((m) => m.is_addon);
       const alt = detailRes.data.alternative_restaurant;
 
       // Reset giỏ hàng nếu chuyển sang quán khác
@@ -498,6 +587,8 @@
       const statusPill = overloaded
         ? `<span class="status-overlay-pill overloaded">Quá tải • Chờ ~${restaurant.eta_minutes}p</span>`
         : `<span class="status-overlay-pill ok">Đang vắng • Chờ ~${restaurant.eta_minutes}p</span>`;
+      const minsAgo = restaurant.eta_updated_minutes_ago ?? 1;
+      const activeOrders = restaurant.active_orders_count || 0;
 
       DOM.root.innerHTML = `
         <button type="button" class="btn-back" id="btnDetailBack">← Quay lại</button>
@@ -510,7 +601,7 @@
                 ${statusPill}
                 <h1 class="detail-res-name">${escHtml(restaurant.name)}</h1>
                 <div class="detail-res-meta">
-                  <span>★ <strong>${restaurant.hygiene_score}</strong> (${formatReviews(restaurant.review_count)})</span>
+                  <span>★ <strong id="detailHygieneScore">${restaurant.hygiene_score}</strong> (<span id="detailReviewCount">${formatReviews(restaurant.review_count)}</span>)</span>
                   <span>• ${restaurant.distance_meters}m (${restaurant.walk_minutes}p đi bộ)</span>
                   <span>• ${escHtml(restaurant.address)}</span>
                 </div>
@@ -525,7 +616,7 @@
                   <div style="font-size:20px; color:#DC2626;">⚠️</div>
                   <div>
                     <h4>Quán đang quá tải, cân nhắc trước khi đặt!</h4>
-                    <p>Thời gian chờ hiện tại <strong>~${restaurant.eta_minutes} phút</strong> — nguy cơ muộn giờ vào lớp.</p>
+                    <p>Thời gian chờ hiện tại <strong>~${restaurant.eta_minutes} phút</strong> (dựa trên <strong>${activeOrders} đơn đang chờ</strong> • vừa cập nhật ${minsAgo} phút trước).</p>
                   </div>
                 </div>
                 ${
@@ -548,11 +639,15 @@
                 <span class="callout-icon">🕒</span>
                 <div>
                   <h4>Đang vắng • Chờ khoảng ${restaurant.eta_minutes} phút</h4>
-                  <p>An toàn để đặt — đến là có món, kịp giờ vào lớp.</p>
+                  <p>Nguồn: ${escHtml(restaurant.data_source || 'Đơn hàng thực tế HUST')} • <strong>${activeOrders} đơn đang chờ</strong> • Cập nhật ${minsAgo}p trước.</p>
                 </div>
               </div>
             `
             }
+
+            <div class="portion-tag" style="margin-top:10px; font-size:13px;">
+              🍱 Định lượng phần ăn: <strong>${escHtml(restaurant.portion_note || 'Suất đầy đặn chuẩn sinh viên HUST')}</strong>
+            </div>
 
             <div class="detail-map-strip">
               <div class="trust-badges-row">
@@ -618,6 +713,31 @@
             </div>
 
             <p class="peak-mode-note">Chế độ cao điểm tự bật trong khung 11:30 - 13:00. Bạn có thể chuyển thủ công để demo.</p>
+
+            ${
+              addonMenus.length
+                ? `
+              <div class="addon-strip">
+                <div style="font-weight:700; font-size:13.5px; color:#9A3412;">🥤 Gọi thêm nhanh (Trà đá / Canh / Cơm thêm):</div>
+                <div class="addon-chips-row">
+                  ${addonMenus
+                    .map(
+                      (ad) => `
+                    <button type="button" class="btn-addon-chip" data-addon-id="${escHtml(ad.id)}">
+                      + ${escHtml(ad.dish_name)} (${formatVND(ad.price)})
+                    </button>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `
+                : ''
+            }
+
+            <section class="reviews-section" id="reviewsSection">
+              ${renderReviewsSectionHtml(restaurant, state.reviewsList)}
+            </section>
           </div>
 
           <!-- Right Sticky Cart Sidebar -->
@@ -627,7 +747,7 @@
         </div>
       `;
 
-      bindDetailEvents(restaurant, menus, alt);
+      bindDetailEvents(restaurant, [...menus, ...addonMenus], alt);
 
       // Hiện Pop-up Cảnh báo Đỏ (B-POP01) nếu quán quá tải và chưa bấm "Vẫn chấp nhận chờ"
       if (overloaded && state.overloadBypassedId !== restaurant.id) {
@@ -744,7 +864,244 @@
       });
     });
 
+    DOM.root.querySelectorAll('[data-addon-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const dish = menus.find((m) => m.id === btn.getAttribute('data-addon-id'));
+        addDishToCart(dish);
+        showToast(`Đã thêm món kèm “${dish?.dish_name}” vào giỏ`);
+      });
+    });
+
+    bindReviewsEvents(restaurant);
     bindCartSidebarEvents(restaurant);
+  }
+
+  function renderReviewsSectionHtml(restaurant, reviews) {
+    const defaultName = state.currentUser ? state.currentUser.full_name : '';
+    const defaultMssv = state.currentUser ? state.currentUser.student_id : '';
+    return `
+      <div class="reviews-head-row">
+        <div>
+          <h2 class="section-title" style="font-size:20px;">Đánh giá thực tế từ sinh viên HUST (${reviews.length})</h2>
+          <p class="section-sub">Điểm vệ sinh &amp; trải nghiệm: ★ ${restaurant.hygiene_score} • Có thể tạo, sửa, xóa đánh giá trực tiếp vào CSDL</p>
+        </div>
+        <button type="button" class="btn-outline btn-sm" id="btnToggleCreateReview">
+          ${state.showReviewForm ? '✕ Đóng form' : '✍ Viết đánh giá mới'}
+        </button>
+      </div>
+
+      <form id="reviewCreateForm" class="review-form-card ${state.showReviewForm ? '' : 'hidden'}">
+        <div class="review-form-grid">
+          <label class="field-label">
+            <span>Tên sinh viên</span>
+            <input type="text" class="field-input" id="revAuthorName" value="${escHtml(defaultName)}" placeholder="vd: Nguyễn Minh Đức" required>
+          </label>
+          <label class="field-label">
+            <span>MSSV (tuỳ chọn)</span>
+            <input type="text" class="field-input" id="revAuthorMssv" value="${escHtml(defaultMssv)}" placeholder="2022xxxx">
+          </label>
+          <label class="field-label">
+            <span>Thời gian chờ thực tế (phút)</span>
+            <input type="number" class="field-input" id="revWaitMins" min="1" max="60" value="${restaurant.eta_minutes}">
+          </label>
+        </div>
+        <div class="review-form-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <label class="field-label">
+            <span>Đánh giá chung (1-5 sao)</span>
+            <select id="revRating" class="field-input">
+              <option value="5" selected>★★★★★ 5 sao - Rất ngon</option>
+              <option value="4">★★★★☆ 4 sao - Ổn áp</option>
+              <option value="3">★★★☆☆ 3 sao - Bình thường</option>
+              <option value="2">★★☆☆☆ 2 sao - Chưa hài lòng</option>
+              <option value="1">★☆☆☆☆ 1 sao - Kém</option>
+            </select>
+          </label>
+          <label class="field-label">
+            <span>Độ sạch sẽ / Vệ sinh (1-5 sao)</span>
+            <select id="revHygiene" class="field-input">
+              <option value="5" selected>🛡️ 5/5 - Rất sạch sẽ</option>
+              <option value="4">🛡️ 4/5 - Khá sạch</option>
+              <option value="3">🛡️ 3/5 - Tạm ổn</option>
+              <option value="2">⚠️ 2/5 - Hơi bừa bộn</option>
+              <option value="1">⚠️ 1/5 - Kém vệ sinh</option>
+            </select>
+          </label>
+        </div>
+        <label class="field-label" style="margin-bottom:10px;">
+          <span>Nhận xét món ăn, suất lượng &amp; tốc độ phục vụ</span>
+          <textarea class="field-input" id="revComment" rows="2" placeholder="vd: Đĩa cơm đầy đặn, lên món đúng 3 phút sau khi đặt trước..." required></textarea>
+        </label>
+        <label class="field-label" style="margin-bottom:12px;">
+          <span>Link ảnh thực tế (tuỳ chọn)</span>
+          <input type="url" class="field-input" id="revImageUrl" value="${escHtml(restaurant.image_url)}" placeholder="https://...">
+        </label>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="submit" class="btn-gradient-primary" style="width:auto; padding:10px 20px;">💾 Lưu đánh giá</button>
+        </div>
+      </form>
+
+      <div class="review-list" id="reviewItemsContainer">
+        ${
+          reviews.length === 0
+            ? `<div class="empty-search-box" style="padding:18px;">Chưa có nhận xét nào cho quán này. Hãy là sinh viên đầu tiên đánh giá nhé!</div>`
+            : reviews
+                .map((rv) => {
+                  const isEditing = state.editingReviewId === rv.id;
+                  if (isEditing) {
+                    return `
+                      <form class="review-form-card" data-edit-form="${escHtml(rv.id)}">
+                        <div style="font-weight:700; margin-bottom:8px; font-size:13.5px;">Chỉnh sửa đánh giá của ${escHtml(rv.author_name)}</div>
+                        <div class="review-form-grid">
+                          <label class="field-label">
+                            <span>Số sao</span>
+                            <select class="field-input" name="rating">
+                              ${[5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${Math.round(rv.rating) === n ? 'selected' : ''}>${n} sao</option>`).join('')}
+                            </select>
+                          </label>
+                          <label class="field-label">
+                            <span>Vệ sinh</span>
+                            <select class="field-input" name="hygiene_rating">
+                              ${[5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${Math.round(rv.hygiene_rating) === n ? 'selected' : ''}>${n}/5</option>`).join('')}
+                            </select>
+                          </label>
+                          <label class="field-label">
+                            <span>Chờ thực tế (p)</span>
+                            <input type="number" class="field-input" name="actual_wait_minutes" min="1" max="60" value="${rv.actual_wait_minutes}">
+                          </label>
+                        </div>
+                        <textarea class="field-input" name="comment" rows="2" required style="margin-bottom:8px;">${escHtml(rv.comment)}</textarea>
+                        <input type="url" class="field-input" name="image_url" value="${escHtml(rv.image_url || '')}" placeholder="URL ảnh món ăn" style="margin-bottom:10px;">
+                        <div class="review-actions-row">
+                          <button type="button" class="btn-xs" data-cancel-edit="${escHtml(rv.id)}">Hủy</button>
+                          <button type="submit" class="btn-xs" style="background:#EA580C; color:#fff; border-color:#EA580C;">Lưu thay đổi</button>
+                        </div>
+                      </form>
+                    `;
+                  }
+                  const timeLabel = rv.minutes_ago <= 1 ? 'Vừa xong' : rv.minutes_ago < 60 ? `${rv.minutes_ago} phút trước` : `${Math.round(rv.minutes_ago / 60)} giờ trước`;
+                  return `
+                    <article class="review-item-card" data-review-id="${escHtml(rv.id)}">
+                      <div class="review-item-top">
+                        <div class="review-author-wrap">
+                          <div class="review-avatar">${escHtml(rv.author_name.charAt(0).toUpperCase())}</div>
+                          <div>
+                            <strong style="font-size:13.5px;">${escHtml(rv.author_name)}</strong>
+                            ${rv.author_mssv ? `<span style="font-size:11.5px; color:#6B7280; margin-left:6px;">MSSV ${escHtml(rv.author_mssv)}</span>` : ''}
+                            <div style="font-size:11.5px; color:#6B7280;">🕒 ${timeLabel}</div>
+                          </div>
+                        </div>
+                        <div class="review-badges">
+                          <span class="rev-badge star">★ ${rv.rating}/5</span>
+                          <span class="rev-badge">🛡️ VS ${rv.hygiene_rating}/5</span>
+                          <span class="rev-badge" style="background:#EFF6FF; color:#1D4ED8;">⏱ Chờ ${rv.actual_wait_minutes}p</span>
+                        </div>
+                      </div>
+                      <p class="review-comment-text">${escHtml(rv.comment)}</p>
+                      ${rv.image_url ? `<img src="${escHtml(rv.image_url)}" alt="Ảnh món" class="review-photo-thumb" onerror="this.style.display='none'">` : ''}
+                      <div class="review-actions-row">
+                        <button type="button" class="btn-xs" data-edit-rev="${escHtml(rv.id)}">✏️ Sửa</button>
+                        <button type="button" class="btn-xs danger" data-del-rev="${escHtml(rv.id)}">🗑️ Xóa</button>
+                      </div>
+                    </article>
+                  `;
+                })
+                .join('')
+        }
+      </div>
+    `;
+  }
+
+  function refreshReviewsSection(restaurant) {
+    const sec = document.getElementById('reviewsSection');
+    if (!sec) return;
+    sec.innerHTML = renderReviewsSectionHtml(restaurant, state.reviewsList);
+    const scoreEl = document.getElementById('detailHygieneScore');
+    const countEl = document.getElementById('detailReviewCount');
+    if (scoreEl) scoreEl.textContent = String(restaurant.hygiene_score);
+    if (countEl) countEl.textContent = formatReviews(restaurant.review_count);
+    bindReviewsEvents(restaurant);
+  }
+
+  function bindReviewsEvents(restaurant) {
+    document.getElementById('btnToggleCreateReview')?.addEventListener('click', () => {
+      state.showReviewForm = !state.showReviewForm;
+      refreshReviewsSection(restaurant);
+    });
+
+    document.getElementById('reviewCreateForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await window.API.createReview(restaurant.id, {
+          author_name: document.getElementById('revAuthorName').value.trim(),
+          author_mssv: document.getElementById('revAuthorMssv').value.trim(),
+          actual_wait_minutes: Number(document.getElementById('revWaitMins').value) || 4,
+          rating: Number(document.getElementById('revRating').value) || 5,
+          hygiene_rating: Number(document.getElementById('revHygiene').value) || 5,
+          comment: document.getElementById('revComment').value.trim(),
+          image_url: document.getElementById('revImageUrl').value.trim(),
+          user_id: state.currentUser ? state.currentUser.id : null
+        });
+        state.reviewsList.unshift(res.data.review);
+        state.showReviewForm = false;
+        const nextRest = res.data.restaurant || restaurant;
+        refreshReviewsSection(nextRest);
+        showToast('✓ Đã lưu đánh giá của bạn vào CSDL!');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    DOM.root.querySelectorAll('[data-edit-rev]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.editingReviewId = btn.getAttribute('data-edit-rev');
+        refreshReviewsSection(restaurant);
+      });
+    });
+
+    DOM.root.querySelectorAll('[data-cancel-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.editingReviewId = null;
+        refreshReviewsSection(restaurant);
+      });
+    });
+
+    DOM.root.querySelectorAll('[data-edit-form]').forEach((form) => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const revId = form.getAttribute('data-edit-form');
+        const fd = new FormData(form);
+        try {
+          const res = await window.API.updateReview(revId, {
+            rating: Number(fd.get('rating')),
+            hygiene_rating: Number(fd.get('hygiene_rating')),
+            actual_wait_minutes: Number(fd.get('actual_wait_minutes')),
+            comment: String(fd.get('comment') || '').trim(),
+            image_url: String(fd.get('image_url') || '').trim()
+          });
+          const idx = state.reviewsList.findIndex((x) => x.id === revId);
+          if (idx !== -1) state.reviewsList[idx] = res.data.review;
+          state.editingReviewId = null;
+          refreshReviewsSection(res.data.restaurant || restaurant);
+          showToast('✓ Đã cập nhật đánh giá!');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    });
+
+    DOM.root.querySelectorAll('[data-del-rev]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const revId = btn.getAttribute('data-del-rev');
+        try {
+          const res = await window.API.deleteReview(revId);
+          state.reviewsList = state.reviewsList.filter((x) => x.id !== revId);
+          refreshReviewsSection(res.data.restaurant || restaurant);
+          showToast('🗑️ Đã xóa đánh giá khỏi CSDL');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    });
   }
 
   function refreshCartSidebar(restaurant) {
@@ -806,9 +1163,12 @@
 
       const draw = () => {
         const totalItems = state.cart.reduce((s, x) => s + x.quantity, 0);
-        const totalPrice = state.cart.reduce((s, x) => s + x.dish.price * x.quantity, 0);
+        const rawPrice = state.cart.reduce((s, x) => s + x.dish.price * x.quantity, 0);
+        const canUsePoints = Boolean(state.currentUser && Number(state.currentUser.points || 0) >= 50);
+        const discount = canUsePoints && state.usePoints ? Math.min(5000, rawPrice) : 0;
+        const totalPrice = Math.max(0, rawPrice - discount);
         const arriveAt = formatClockPlusMinutes(state.arrivalMinutes);
-        const quickNotes = ['Ít cay', 'Không hành', 'Nhiều sốt', 'Thêm trà đá'];
+        const quickNotes = ['Không hành', 'Không mỡ', 'Ít cay', 'Nhiều sốt', 'Thêm trà đá'];
 
         DOM.root.innerHTML = `
           <button type="button" class="btn-back" id="btnPreorderBack">← Quay lại</button>
@@ -883,16 +1243,39 @@
 
               <!-- Card 3: Thanh toán & Ghi chú -->
               <div class="form-card">
-                <div class="form-section-title" style="margin-bottom:10px;">Thanh toán</div>
+                <div class="form-section-title" style="margin-bottom:10px;">Thanh toán (mặc định Trả tại quán cho gọn)</div>
                 <div class="payment-options">
                   <button type="button" class="payment-btn ${state.paymentMethod === 'cash' ? 'active' : ''}" data-pay="cash">
-                    <strong>Trả tại quán</strong>
-                    <span>Tiền mặt / chuyển khoản</span>
+                    <strong>✓ Trả tại quán (Khuyên dùng)</strong>
+                    <span>Tiền mặt / QR khi nhận món</span>
                   </button>
                   <button type="button" class="payment-btn ${state.paymentMethod === 'momo' ? 'active' : ''}" data-pay="momo">
-                    <strong>Ví MoMo</strong>
-                    <span>Thanh toán trước (demo)</span>
+                    <strong>Ví MoMo QR</strong>
+                    <span>Lưu biên lai điện tử</span>
                   </button>
+                </div>
+
+                <div class="loyalty-toggle-box">
+                  ${
+                    canUsePoints
+                      ? `
+                    <div>
+                      <strong>⭐ Điểm sinh viên: ${state.currentUser.points} điểm</strong>
+                      <div style="font-size:12px; color:#92400E;">Đổi 50 điểm để giảm ngay 5.000đ</div>
+                    </div>
+                    <label style="display:flex; align-items:center; gap:6px; font-weight:700; cursor:pointer;">
+                      <input type="checkbox" id="chkUseLoyaltyPoints" ${state.usePoints ? 'checked' : ''}>
+                      <span>Giảm 5.000đ</span>
+                    </label>
+                  `
+                      : `
+                    <div>
+                      <strong>⭐ Tích điểm SV (+10 điểm/đơn)</strong>
+                      <div style="font-size:12px; color:#92400E;">${state.currentUser ? `Bạn đang có ${state.currentUser.points || 0}/50 điểm để giảm 5.000đ.` : 'Đăng nhập nhanh 1 chạm để tích & đổi voucher giảm 5.000đ.'}</div>
+                    </div>
+                    ${!state.currentUser ? '<button type="button" class="btn-xs" id="btnPreorderQuickAuth">Đăng nhập nhanh</button>' : ''}
+                  `
+                  }
                 </div>
 
                 <div class="form-section-title" style="font-size:14px; margin-bottom:8px;">Ghi chú cho quán</div>
@@ -915,8 +1298,13 @@
               <div class="summary-rows">
                 <div class="summary-row">
                   <span>Tạm tính (${totalItems} món)</span>
-                  <strong>${formatVND(totalPrice)}</strong>
+                  <strong>${formatVND(rawPrice)}</strong>
                 </div>
+                ${
+                  discount > 0
+                    ? `<div class="summary-row" style="color:#059669;"><span>Ưu đãi 50 điểm SV</span><strong>−${formatVND(discount)}</strong></div>`
+                    : ''
+                }
                 <div class="summary-row free">
                   <span>Phí đặt trước</span>
                   <strong>Miễn phí cho SV</strong>
@@ -1037,9 +1425,19 @@
       });
     });
 
+    document.getElementById('chkUseLoyaltyPoints')?.addEventListener('change', (e) => {
+      state.usePoints = e.target.checked;
+      redraw();
+    });
+
+    document.getElementById('btnPreorderQuickAuth')?.addEventListener('click', openAuthModal);
+
     document.getElementById('btnSubmitOrder')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
-      const totalPrice = state.cart.reduce((s, x) => s + x.dish.price * x.quantity, 0);
+      const rawPrice = state.cart.reduce((s, x) => s + x.dish.price * x.quantity, 0);
+      const canUsePoints = Boolean(state.currentUser && Number(state.currentUser.points || 0) >= 50);
+      const discount = canUsePoints && state.usePoints ? Math.min(5000, rawPrice) : 0;
+      const totalPrice = Math.max(0, rawPrice - discount);
       const payload = {
         restaurant_id: restaurant.id,
         dish_id: state.cart[0].dish.id,
@@ -1048,6 +1446,8 @@
         arrival_minutes: state.arrivalMinutes,
         payment_method: state.paymentMethod,
         payment_status: 'unpaid',
+        use_points: Boolean(discount > 0),
+        building: state.building,
         user_id: state.currentUser ? state.currentUser.id : null,
         customer_note: state.customerNote
       };
@@ -1070,6 +1470,11 @@
       const res = await window.API.createOrder(payload);
       state.activeOrder = res.data;
       state.countdownSeconds = res.data.arrival_minutes * 60;
+      state.usePoints = false;
+      if (state.currentUser && typeof res.data.user_points === 'number') {
+        state.currentUser.points = res.data.user_points;
+        localStorage.setItem(AUTH_USER_STORAGE, JSON.stringify(state.currentUser));
+      }
       localStorage.setItem(ACTIVE_ORDER_STORAGE, res.data.order_id);
       state.cart = [];
       navigate(`/orders/${encodeURIComponent(res.data.order_id)}`);
@@ -1094,7 +1499,7 @@
       localStorage.setItem(ACTIVE_ORDER_STORAGE, res.data.order_id);
 
       // Tính thời gian đếm ngược còn lại từ lúc tạo đơn (hoặc 0 nếu đã ready)
-      if (res.data.status === 'ready') {
+      if (res.data.status === 'ready' || res.data.status === 'completed' || res.data.status === 'cancelled') {
         state.countdownSeconds = 0;
       } else {
         const elapsed = Math.floor((Date.now() - new Date(res.data.created_at).getTime()) / 1000);
@@ -1119,7 +1524,7 @@
     updateStepperUI(4);
 
     const statusIdx = order.status === 'received' ? 1 : order.status === 'preparing' ? 2 : 3;
-    const isReady = order.status === 'ready';
+    const isReady = order.status === 'ready' || order.status === 'completed';
     const arrivalClock = formatClockPlusMinutes(Math.ceil(state.countdownSeconds / 60));
 
     const steps = [
@@ -1219,10 +1624,25 @@
               <div class="summary-row">
                 <span>Thanh toán</span>
                 <strong>
-                  ${order.payment_method === 'momo' ? 'Ví MoMo' : 'Trả tại quán'}
+                  ${order.payment_method === 'momo' ? 'Ví MoMo QR' : 'Trả tại quán'}
                   ${order.payment_status === 'paid' ? '<span class="pay-paid-pill">✓ Đã thanh toán</span>' : ''}
                 </strong>
               </div>
+              ${
+                order.voucher_discount > 0
+                  ? `<div class="summary-row" style="color:#059669;"><span>Điểm SV HUST</span><strong>−${formatVND(order.voucher_discount)}</strong></div>`
+                  : ''
+              }
+              ${
+                order.receipt_code
+                  ? `
+                <div class="momo-receipt-box">
+                  <div><strong>🧾 Biên lai điện tử MoMo: ${escHtml(order.receipt_code)}</strong></div>
+                  <div style="font-size:11.5px; margin-top:2px;">Xác nhận lúc: ${order.paid_at ? new Date(order.paid_at).toLocaleTimeString('vi-VN') : 'Vừa xong'}</div>
+                </div>
+              `
+                  : ''
+              }
               ${
                 order.customer_note
                   ? `
@@ -1243,6 +1663,7 @@
 
           <button type="button" class="btn-dark" id="btnTrackerHome">🏠 Về trang chủ</button>
           <button type="button" class="btn-outline" id="btnTrackerFastForward">⚡ Tua nhanh (demo)</button>
+          <button type="button" class="btn-outline" id="btnOpenOrdersFromTracker">🧾 Xem tất cả đơn trong CSDL</button>
         </aside>
       </div>
     `;
@@ -1250,11 +1671,12 @@
     document.getElementById('btnTrackerBack')?.addEventListener('click', () => navigate('/'));
     document.getElementById('btnTrackerHome')?.addEventListener('click', () => navigate('/'));
     document.getElementById('btnTrackerFastForward')?.addEventListener('click', fastForwardOrderDemo);
+    document.getElementById('btnOpenOrdersFromTracker')?.addEventListener('click', openOrdersModal);
   }
 
   function startTrackerInterval() {
     clearInterval(state.countdownTimer);
-    if (!state.activeOrder || state.activeOrder.status === 'ready') return;
+    if (!state.activeOrder || ['ready', 'completed', 'cancelled'].includes(state.activeOrder.status)) return;
 
     state.countdownTimer = setInterval(async () => {
       if (!state.activeOrder) {
@@ -1336,7 +1758,10 @@
     }, 100);
 
     try {
-      const res = await window.API.getHungerRescue(state.lastRouletteRestaurantId, state.category);
+      const res = await window.API.getHungerRescue(state.lastRouletteRestaurantId, state.category, {
+        building: state.building,
+        maxPrice: state.maxPrice
+      });
       const data = res.data;
       state.rouletteCurrentData = data;
       state.lastRouletteRestaurantId = data.restaurant.id;
@@ -1358,10 +1783,14 @@
         document.getElementById('rouletteEtaPill').textContent = `● Đang vắng • Chờ ~${r.eta_minutes}p`;
         document.getElementById('rouletteEtaPill').className = 'status-overlay-pill ok';
         document.getElementById('rouletteDishName').textContent = d ? d.dish_name : 'Combo trưa';
-        document.getElementById('rouletteDishPrep').textContent = `Ra món ~${d ? d.prep_minutes : 3} phút`;
+        document.getElementById('rouletteDishPrep').textContent = `Ra món ~${d ? d.prep_minutes : 3} phút • Cách ${r.distance_meters}m (${r.walk_minutes}p đi bộ)`;
         document.getElementById('rouletteDishPrice').textContent = d ? formatVND(d.price) : '35.000đ';
+        const portionEl = document.getElementById('roulettePortionNote');
+        if (portionEl) portionEl.textContent = `🍱 ${r.portion_note || 'Suất đầy đặn chuẩn sinh viên HUST'}`;
+        const proofEl = document.getElementById('rouletteProofLine');
+        if (proofEl) proofEl.textContent = `🕒 Cập nhật ${r.eta_updated_minutes_ago ?? 1}p trước • ${r.active_orders_count || 0} đơn đang chờ tại quán`;
         document.getElementById('rouletteTrustBadges').innerHTML = renderTrustBadges(r.trust_badges_vi);
-      }, 950);
+      }, 800);
     } catch (err) {
       clearInterval(spinTimer);
       DOM.modalRoulette.classList.add('hidden');
@@ -1424,7 +1853,7 @@
     try {
       const [cfgRes, listRes] = await Promise.all([
         window.API.getMapsConfig(),
-        window.API.getRestaurants({ category: 'all' })
+        window.API.getRestaurants({ category: 'all', building: state.building })
       ]);
       const cfg = cfgRes.data;
       const restaurants = listRes.data || [];
@@ -1657,6 +2086,23 @@
       document.getElementById('loginPassword').value = '123456';
     });
 
+    document.getElementById('btnSsoHustLogin')?.addEventListener('click', handleSsoHustLogin);
+    document.getElementById('quickAuthForm')?.addEventListener('submit', handleQuickAuthSubmit);
+
+    DOM.btnToggleOrdersModal?.addEventListener('click', openOrdersModal);
+    document.getElementById('btnCloseOrdersModal')?.addEventListener('click', () => {
+      DOM.modalOrders?.classList.add('hidden');
+    });
+    document.querySelectorAll('[data-orders-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.ordersFilter = btn.getAttribute('data-orders-filter') || 'all';
+        document.querySelectorAll('[data-orders-filter]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-orders-filter') === state.ordersFilter);
+        });
+        renderOrdersModalList();
+      });
+    });
+
     document.getElementById('loginForm')?.addEventListener('submit', handleLoginSubmit);
     document.getElementById('registerForm')?.addEventListener('submit', handleRegisterSubmit);
     document.getElementById('btnLogout')?.addEventListener('click', handleLogout);
@@ -1777,11 +2223,29 @@
     const profileView = document.getElementById('authProfileView');
 
     if (state.currentUser) {
+      if (IS_HTTP && window.API.getMe) {
+        try {
+          const me = await window.API.getMe(state.currentUser.id);
+          if (me?.data?.user) {
+            state.currentUser = me.data.user;
+            localStorage.setItem(AUTH_USER_STORAGE, JSON.stringify(state.currentUser));
+          }
+        } catch {
+          // ignore offline
+        }
+      }
       formsView?.classList.add('hidden');
       profileView?.classList.remove('hidden');
       document.getElementById('profileAvatarInitial').textContent = state.currentUser.full_name.charAt(0).toUpperCase();
       document.getElementById('profileFullName').textContent = state.currentUser.full_name;
       document.getElementById('profileMeta').textContent = `MSSV: ${state.currentUser.student_id} • ${state.currentUser.email}`;
+      const pts = Number(state.currentUser.points || 0);
+      const ptsEl = document.getElementById('profilePointsBadge');
+      if (ptsEl) {
+        ptsEl.textContent = pts >= 50
+          ? `⭐ ${pts} điểm SV (đủ giảm 5.000đ mỗi đơn)`
+          : `⭐ ${pts}/50 điểm SV (tích thêm ${50 - pts} điểm để giảm 5.000đ)`;
+      }
       await renderUserOrdersHistory();
     } else {
       profileView?.classList.add('hidden');
@@ -1891,10 +2355,147 @@
 
   function handleLogout() {
     state.currentUser = null;
+    state.usePoints = false;
     localStorage.removeItem(AUTH_USER_STORAGE);
     updateAuthNavbarUI();
     DOM.modalAuth.classList.add('hidden');
     showToast('Đã đăng xuất tài khoản');
+  }
+
+  async function handleSsoHustLogin() {
+    const errBox = document.getElementById('authErrorBox');
+    errBox?.classList.add('hidden');
+    try {
+      const res = await window.API.ssoHustLogin();
+      state.currentUser = res.data.user;
+      localStorage.setItem(AUTH_USER_STORAGE, JSON.stringify(state.currentUser));
+      updateAuthNavbarUI();
+      DOM.modalAuth.classList.add('hidden');
+      showToast(`✓ Đăng nhập Microsoft HUST (${state.currentUser.full_name}) thành công!`);
+      if (getCurrentRoutePath().startsWith('/preorder/')) handleRoute(getCurrentRoutePath());
+    } catch (err) {
+      if (errBox) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+  }
+
+  async function handleQuickAuthSubmit(e) {
+    e.preventDefault();
+    const errBox = document.getElementById('authErrorBox');
+    errBox?.classList.add('hidden');
+    const identifier = document.getElementById('quickAuthIdentifier')?.value.trim() || '';
+    try {
+      const res = await window.API.quickLogin({ identifier });
+      state.currentUser = res.data.user;
+      localStorage.setItem(AUTH_USER_STORAGE, JSON.stringify(state.currentUser));
+      updateAuthNavbarUI();
+      DOM.modalAuth.classList.add('hidden');
+      showToast(`✓ Xin chào ${state.currentUser.full_name} (+${state.currentUser.points || 50} điểm SV)`);
+      if (getCurrentRoutePath().startsWith('/preorder/')) handleRoute(getCurrentRoutePath());
+    } catch (err) {
+      if (errBox) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+  }
+
+  async function openOrdersModal() {
+    DOM.modalOrders?.classList.remove('hidden');
+    await renderOrdersModalList();
+  }
+
+  async function renderOrdersModalList() {
+    const listEl = document.getElementById('ordersModalList');
+    if (!listEl) return;
+    listEl.innerHTML = '<div style="font-size:13px; color:#6B7280; padding:12px;">Đang tải đơn hàng thật từ CSDL...</div>';
+    try {
+      const res = await window.API.getOrders({ limit: 50 });
+      let orders = res.data || [];
+      if (state.ordersFilter === 'active') {
+        orders = orders.filter((o) => o.status === 'received' || o.status === 'preparing');
+      } else if (state.ordersFilter === 'ready') {
+        orders = orders.filter((o) => o.status === 'ready' || o.status === 'completed');
+      }
+
+      if (orders.length === 0) {
+        listEl.innerHTML = '<div class="empty-search-box">Chưa có đơn hàng nào trong nhóm này.</div>';
+        return;
+      }
+
+      const statusTextMap = {
+        received: '🕒 Đã nhận đơn',
+        preparing: '🍳 Bếp đang làm',
+        ready: '🎉 Đã sẵn sàng',
+        completed: '✓ Đã hoàn tất',
+        cancelled: '✕ Đã hủy'
+      };
+
+      listEl.innerHTML = orders
+        .map(
+          (o) => `
+        <div class="real-order-card">
+          <div>
+            <div style="font-weight:700; font-size:14px;">
+              ${escHtml(o.order_code)} • ${escHtml(o.restaurant_name)}
+              <span class="rev-badge" style="margin-left:6px;">${statusTextMap[o.status] || o.status}</span>
+            </div>
+            <div style="font-size:12.5px; color:#4B5563; margin-top:2px;">
+              ${(o.items || []).map((i) => `${i.quantity}× ${escHtml(i.dish_name)}`).join(', ')} • <strong>${formatVND(o.total_price)}</strong>
+            </div>
+            <div style="font-size:11.5px; color:#6B7280; margin-top:2px;">
+              ${o.payment_method === 'momo' ? 'MoMo' : 'Tiền mặt'} ${o.receipt_code ? `(${escHtml(o.receipt_code)})` : ''} • Hẹn ${o.arrival_minutes}p • ${new Date(o.created_at).toLocaleTimeString('vi-VN')}
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            ${
+              o.status === 'received'
+                ? `<button type="button" class="btn-xs" data-adv-order="${escHtml(o.order_id)}" data-next-st="preparing">🍳 Bếp làm</button>`
+                : ''
+            }
+            ${
+              o.status === 'preparing'
+                ? `<button type="button" class="btn-xs" data-adv-order="${escHtml(o.order_id)}" data-next-st="ready">🎉 Xong món</button>`
+                : ''
+            }
+            ${
+              o.status === 'ready'
+                ? `<button type="button" class="btn-xs" data-adv-order="${escHtml(o.order_id)}" data-next-st="completed">✓ Đã nhận</button>`
+                : ''
+            }
+            <button type="button" class="btn-xs" data-view-real-order="${escHtml(o.order_id)}">Theo dõi →</button>
+          </div>
+        </div>
+      `
+        )
+        .join('');
+
+      listEl.querySelectorAll('[data-adv-order]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const oid = btn.getAttribute('data-adv-order');
+          const next = btn.getAttribute('data-next-st');
+          try {
+            await window.API.updateOrderStatus(oid, next);
+            showToast(`✓ Đã cập nhật đơn ${oid} → ${next}`);
+            await renderOrdersModalList();
+            if (getCurrentRoutePath() === '/') updateHomeRestaurantSection();
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+      });
+
+      listEl.querySelectorAll('[data-view-real-order]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          DOM.modalOrders?.classList.add('hidden');
+          navigate(`/orders/${encodeURIComponent(btn.getAttribute('data-view-real-order'))}`);
+        });
+      });
+    } catch (err) {
+      listEl.innerHTML = `<div class="empty-search-box">${escHtml(err.message)}</div>`;
+    }
   }
 
   async function init() {

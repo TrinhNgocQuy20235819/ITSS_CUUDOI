@@ -34,7 +34,6 @@ function serveStatic(req, res, urlObj) {
 
 // Handler chuẩn (req, res) cho cả Vercel Serverless lẫn Local HTTP Server
 async function requestHandler(req, res) {
-  getStore();
   const urlObj = new URL(req.url || '/', `http://${req.headers?.host || 'localhost'}`);
   if (req.method && req.method.toUpperCase() === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -50,7 +49,7 @@ async function requestHandler(req, res) {
 }
 
 function createAppServer() {
-  getStore();
+  getStore().catch((err) => console.error('[DB Warmup Error]', err));
   return http.createServer(requestHandler);
 }
 

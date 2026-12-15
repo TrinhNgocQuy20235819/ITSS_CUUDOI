@@ -63,6 +63,10 @@
           </svg>
           <span class="hide-xs">Bản đồ</span>
         </button>
+        <button type="button" class="nav-map-btn" id="btnToggleOrdersModal" title="Quản lý đơn hàng thực tế từ CSDL">
+          <span>🧾</span>
+          <span class="hide-xs">Đơn hàng</span>
+        </button>
         <button type="button" class="active-order-pill hidden" id="navActiveOrderBtn">
           <span class="pulse-dot"></span>
           <span id="navActiveOrderText">Đơn #A58</span>
@@ -133,6 +137,8 @@
           </div>
           <div class="roulette-dish-price" id="rouletteDishPrice">45.000đ</div>
         </div>
+        <div class="roulette-portion-pill" id="roulettePortionNote">🍱 Suất đầy đặn, kèm canh + trà đá</div>
+        <div class="roulette-proof-line" id="rouletteProofLine">🕒 Cập nhật 1 phút trước • 0 đơn đang chờ</div>
         <div class="trust-badges-row" id="rouletteTrustBadges"></div>
         <div class="roulette-actions">
           <button type="button" class="btn-gradient-primary" id="btnRouletteConfirm">
@@ -271,6 +277,20 @@
           </div>
         </div>
 
+        <div class="auth-quick-zone">
+          <button type="button" class="btn-sso-hust" id="btnSsoHustLogin">
+            <span>🎓</span>
+            <span>Đăng nhập 1 chạm Microsoft HUST (Demo)</span>
+          </button>
+
+          <form id="quickAuthForm" class="quick-auth-row">
+            <input type="text" class="field-input" id="quickAuthIdentifier" placeholder="Hoặc nhập nhanh MSSV / SĐT (vd: 20220001)" required>
+            <button type="submit" class="btn-dark btn-quick-go">Vào ngay</button>
+          </form>
+        </div>
+
+        <div class="auth-divider"><span>Hoặc tài khoản mật khẩu</span></div>
+
         <div class="auth-tabs">
           <button type="button" class="auth-tab active" data-auth-tab="login">Đăng nhập</button>
           <button type="button" class="auth-tab" data-auth-tab="register">Đăng ký</button>
@@ -342,6 +362,7 @@
           <div>
             <h3 id="profileFullName">Nguyễn Minh Đức</h3>
             <p id="profileMeta">MSSV: 20220001 • sv.hust@sis.hust.edu.vn</p>
+            <div class="profile-points-pill" id="profilePointsBadge">⭐ 120 điểm SV (đủ giảm 5.000đ)</div>
           </div>
         </div>
 
@@ -354,6 +375,27 @@
           Đăng xuất
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- =============================================================== -->
+  <!-- MODAL QUẢN LÝ & THEO DÕI ĐƠN HÀNG THỰC TẾ TỪ DATABASE           -->
+  <!-- =============================================================== -->
+  <div class="modal-backdrop hidden" id="modalOrders" role="dialog" aria-modal="true" aria-labelledby="ordersModalTitle">
+    <div class="modal-box orders-modal">
+      <div class="map-modal-header">
+        <div>
+          <span class="eyebrow-tag">DỮ LIỆU ĐƠN HÀNG THỰC TẾ TỪ DATABASE</span>
+          <h3 id="ordersModalTitle">Đơn đang chờ &amp; Lịch sử bếp HUST</h3>
+        </div>
+        <button type="button" class="modal-close static-close" id="btnCloseOrdersModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="orders-filter-row">
+        <button type="button" class="cat-pill active" data-orders-filter="all">Tất cả đơn</button>
+        <button type="button" class="cat-pill" data-orders-filter="active">🔥 Đang chờ bếp</button>
+        <button type="button" class="cat-pill" data-orders-filter="ready">✓ Đã sẵn sàng / Xong</button>
+      </div>
+      <div id="ordersModalList" class="orders-modal-list"></div>
     </div>
   </div>
 

@@ -15,5 +15,9 @@
     "google-maps"
   ],
   "author": "ITSS2 - MVP資料_火1_リドサティ",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "mysql2": "^3.26.7",
+    "pg": "^8.23.1"
+  }
 }

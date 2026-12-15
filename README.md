@@ -1,60 +1,50 @@
 # HUST Lunch Express 🍱
 **Ứng dụng Web Hỗ trợ Ăn trưa Sinh viên Đại học Bách Khoa Hà Nội (HUST)**  
-*Xây dựng hoàn chỉnh toàn bộ MVP (Phase 2) theo khung mẫu Figma (`20261203-1513-40.1700779.mp4`) và sheet `MVP(Phase2)開発進捗管理シート`.*
+*Phiên bản cập nhật sau Phỏng vấn giải pháp lần 2 (`2回目のソリューションインタビューサマリ`), mở rộng 52 quán thực tế quanh ĐHBK, CRUD Đánh giá quán, Đơn hàng thật 100% từ CSDL và Hệ quản trị CSDL đa nền tảng.*
 
 ---
 
-## ✨ Tính năng & Màn hình đã hoàn thiện (PC & Mobile Responsive)
+## ✨ Tính năng & Cải tiến nổi bật (PC & Mobile Responsive)
 
 1. **Bước 1 — Chọn quán (`/`):**
-   - Tìm kiếm realtime theo tên quán, địa chỉ, tên món (`Tìm quán, món...`).
-   - **Quick-Pick 3:** Hiển thị đúng 3 quán tốt nhất theo bộ lọc `Gợi ý hôm nay`, `Cơm`, `Bún / Phở`, `Đồ ăn nhanh`.
-   - **Trust Badges & Live ETA:** `🔥 SV HUST hay ăn`, `⚡ Lên món <5p`, `🛡️ Quán sạch sẽ`, trạng thái `● Đang vắng` vs `● Quá tải (>15p)`.
-   - **One-Tap Roulette ("Cứu Đói!"):** Quay ngẫu nhiên quán uy tín & không quá tải kèm món Best-seller (`Chốt ngay món Best-seller`, `Đổi gợi ý khác`, `Xem thêm món`).
-2. **Bước 2 — Chọn món (`/restaurants/:id`):**
-   - Cảnh báo quá tải (`B-POP01` modal + banner cảnh báo đỏ + nút chuyển nhanh sang quán đang vắng).
-   - **Combo giờ cao điểm (11:30 – 13:00):** Chỉ hiển thị món ra nhanh `< 5p`, kèm nút chuyển thủ công `[🔥 Cao điểm | 🍽️ Đầy đủ]` để demo.
-   - Giỏ hàng `Giỏ của bạn` (thêm món, tăng/giảm số lượng, đặt trước).
+   - **52 quán ăn thực tế quanh ĐHBK Hà Nội** (kết hợp 15 quán tinh chọn HUST + 37 quán thực tế từ OpenStreetMap Overpass API tại Tạ Quang Bửu, Trần Đại Nghĩa, Lê Thanh Nghị, Giải Phóng, Bạch Mai, Phạm Ngọc Thạch, KTX B1–B10).
+   - **Bộ lọc 1 chạm theo Ngân sách & Tòa nhà tiết sau:** `Tất cả giá` | `≤ 35.000đ` và chọn tòa nhà (`Thư viện Tạ Quang Bửu`, `Nhà D3 - D5`, `Cổng Parabol`, `KTX B1 - B10`) để tính khoảng cách theo tuyến đi bộ.
+   - **Minh chứng thực tế trên mỗi quán:** Hiển thị định lượng phần ăn (`portion_note`), thời gian vừa cập nhật (`Cập nhật X phút trước`), và **số đơn đang chờ thực tế từ DB** (`active_orders_count`).
+   - **One-Tap Roulette ("Cứu Đói!"):** Kèm định lượng phần ăn, bằng chứng chờ thực tế, nút `Xem thêm món`, `Đổi gợi ý khác`, `Chốt ngay`.
+2. **Bước 2 — Chọn món & Đánh giá quán (`/restaurants/:id`):**
+   - **CRUD Đánh giá quán (Xem / Tạo / Sửa / Xóa):** Sinh viên xem nhận xét kèm ảnh món ăn & thời gian chờ thực tế, đăng đánh giá mới, chỉnh sửa hoặc xóa đánh giá — tự động cập nhật lại điểm vệ sinh (`hygiene_score`) và tổng lượt đánh giá trong CSDL.
+   - **Combo giờ cao điểm (11:30 – 13:00):** Món ra nhanh `< 5p`, kèm dải **Món gọi thêm nhanh** (`Trà đá`, `Canh thêm`, `Cơm thêm`).
 3. **Bước 3 — Đặt trước (`/preorder/:restaurantId`):**
-   - Chọn món & số lượng (`- / +`), bộ chọn giờ tới (`5p`, `10p`, `15p` + thanh trượt `3p–30p` tính giờ tới thực tế).
-   - Hình thức thanh toán (`Trả tại quán` / `Ví MoMo demo`) & ghi chú nhanh (`Ít cay`, `Không hành`...).
-4. **Bước 4 — Theo dõi đơn (`/orders/:orderId`):**
-   - Mã nhận món nhanh (`#A58`), đồng hồ đếm ngược trực tiếp, thanh tiến trình 3 bước (`1. Đã nhận đơn` → `2. Đang làm món` → `3. Đã sẵn sàng`).
-   - Nút `⚡ Tua nhanh (demo)` chuyển trạng thái tức thì và đổi banner sang màu xanh lá khi món sẵn sàng.
-5. **Tích hợp Bản đồ & Google Maps API:**
-   - Bản đồ tương tác quanh ĐHBK Hà Nội (`21.0046, 105.8431`), mở chỉ đường Google Maps từng quán.
-   - Hỗ trợ đồng bộ quán ăn thật từ **Google Maps Places API** (qua `GOOGLE_MAPS_API_KEY` trong `.env`) hoặc **OpenStreetMap Overpass API** (miễn phí).
+   - Mặc định **Trả tại quán** cho nhanh gọn; hỗ trợ ghi chú nhanh (`Không hành`, `Không mỡ`, `Ít cay`...) và **đổi 50 điểm SV HUST giảm 5.000đ**.
+   - **Ví MoMo QR:** Quét QR và lưu **Biên lai điện tử MoMo (`receipt_code`, `paid_at`)** thật trong CSDL.
+4. **Bước 4 — Theo dõi & Quản lý đơn thật (`/orders/:orderId` & Modal `🧾 Đơn hàng`):**
+   - Không dùng dữ liệu giả cho đơn hàng: mọi đơn đặt mới đều lưu vào bảng `orders`, làm thay đổi `active_orders_count` và ETA của quán theo thời gian thực.
+5. **Đăng nhập tinh gọn không chặn xem món:**
+   - **1 chạm Microsoft SSO HUST (Demo)** hoặc **Đăng nhập nhanh 1 ô MSSV / SĐT** (hoặc Đăng nhập / Đăng ký truyền thống).
 
 ---
 
-## 🗄️ Kiến trúc Backend & Database (`Node.js + SQLite`)
+## 🗄️ Kiến trúc Multi-DBMS Subsystem (`src/db/`)
 
-- **Database (`db/hust_lunch.db`):** 3 bảng `restaurants`, `menus`, `orders` (nạp sẵn 15 quán ăn thực tế quanh Ngõ Tự Do, Tạ Quang Bửu, Trần Đại Nghĩa, Lê Thanh Nghị, Giải Phóng).
-- **REST API Endpoints:**
-  - `GET /api/restaurants/quick-pick?category=all|com|bun_pho|fast_food`
-  - `GET /api/restaurants?category=...&badge=...&q=...`
-  - `GET /api/restaurants/:id`
-  - `GET /api/restaurants/:id/eta` & `PATCH /api/restaurants/:id/eta`
-  - `GET /api/restaurants/hunger-rescue?exclude_restaurant_id=...`
-  - `GET /api/restaurants/:id/express-menu?current_time=...&mode=peak|full`
-  - `POST /api/orders`
-  - `GET /api/orders/:orderId` & `PATCH /api/orders/:orderId/status`
-  - `GET /api/maps/config` & `POST /api/maps/sync-hust`
+Hệ thống tầng CSDL hỗ trợ linh hoạt **4 backend** thông qua biến môi trường `DB_CLIENT` hoặc `DATABASE_URL` (xem `.env.example`):
+- **SQLite** (mặc định local qua `node:sqlite`, file `db/hust_lunch.db`)
+- **PostgreSQL** (`DB_CLIENT=postgres` hoặc `DATABASE_URL=postgresql://...`, dùng `pg`)
+- **MySQL** (`DB_CLIENT=mysql` hoặc `DATABASE_URL=mysql://...`, dùng `mysql2/promise`)
+- **Serverless JSON** (`DB_CLIENT=json`, tự động kích hoạt trên Vercel khi không gắn PostgreSQL/MySQL ngoài)
+
+Schema chuẩn nằm tại `src/db/schema.sql` gồm 5 bảng: `restaurants`, `menus`, `users`, `orders`, `reviews`.
 
 ---
 
-## 🚀 Cách chạy & kiểm thử
+## 🚀 Cách chạy & Kiểm thử
 
 ```bash
-# 1. Chạy server (mở http://localhost:3000)
-npm start
-# Hoặc nhấp đúp start.bat trên Windows
+# 1. Cài dependencies (pg, mysql2)
+npm install
 
-# 2. Chạy bộ kiểm thử tự động (7 test cases bao phủ Case 1–5 trong Sheet)
+# 2. Chạy server (mở http://localhost:3000)
+npm start
+
+# 3. Chạy bộ kiểm thử tự động (9 test cases: 52 quán, Reviews CRUD, Real Orders, Multi-DBMS)
 npm test
 ```
-
-### Tích hợp Google Maps Places API (tùy chọn)
-1. Sao chép `.env.example` thành `.env`.
-2. Điền `GOOGLE_MAPS_API_KEY=...` (API key có bật **Places API**).
-3. Mở mục **🗺️ Bản đồ** trên thanh điều hướng → bấm **📍 Đồng bộ Google Places API**.

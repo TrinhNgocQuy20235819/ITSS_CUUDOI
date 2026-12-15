@@ -1,9 +1,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { URL } = require('node:url');
-const { getStore, hashPassword, HUST_CENTER } = require('./store');
+const {
+  getStore,
+  hashPassword,
+  HUST_CENTER,
+  HUST_BUILDINGS,
+  haversineMeters
+} = require('./db');
 
-// Load .env thủ công ở môi trường local (bỏ qua nếu không có)
 function loadEnv() {
   const envPath = path.join(__dirname, '..', '.env');
   if (!fs.existsSync(envPath)) return;
@@ -25,7 +30,7 @@ loadEnv();
 const VALID_CATEGORIES = new Set(['com', 'bun_pho', 'fast_food', 'all']);
 const VALID_BADGES = new Set(['clean', 'under_5min', 'hust_favorite']);
 const VALID_CROWD = new Set(['empty', 'medium', 'crowded']);
-const VALID_ORDER_STATUS = new Set(['received', 'preparing', 'ready']);
+const VALID_ORDER_STATUS = new Set(['received', 'preparing', 'ready', 'completed', 'cancelled']);
 
 function setCorsHeaders(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -96,17 +101,6 @@ function isPeakHourNow(timeParam) {
   return minutesTotal >= 11 * 60 + 30 && minutesTotal <= 13 * 60;
 }
 
-function haversineMeters(lat1, lng1, lat2, lng2) {
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const R = 6371000;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-}
-
 function inferCategoryFromName(name = '') {
   const lower = name.toLowerCase();
   if (/phở|pho|bún|bun|miến|mì|cháo|bánh đa/.test(lower)) return 'bun_pho';
@@ -115,7 +109,9 @@ function inferCategoryFromName(name = '') {
 }
 
 function slugify(str) {
-  return str
+  return String(str || '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
@@ -124,8 +120,35 @@ function slugify(str) {
     .slice(0, 42);
 }
 
+function enrichByBuildingAndBudget(rows, buildingId, maxPriceParam) {
+  const building = HUST_BUILDINGS.find((b) => b.id === buildingId) || HUST_BUILDINGS[0];
+  const maxPrice = Number(maxPriceParam);
+  const hasPriceLimit = Number.isFinite(maxPrice) && maxPrice > 0;
+
+  let list = rows.map((r) => {
+    const distFromBuilding = Math.max(40, haversineMeters(building.lat, building.lng, r.lat, r.lng));
+    const walkFromBuilding = Math.max(1, Math.round(distFromBuilding / 78));
+    return {
+      ...r,
+      target_building_id: building.id,
+      target_building_name: building.name,
+      distance_meters: buildingId ? distFromBuilding : r.distance_meters,
+      walk_minutes: buildingId ? walkFromBuilding : r.walk_minutes
+    };
+  });
+
+  if (hasPriceLimit) {
+    list = list.filter((r) => {
+      const mainDishes = (r.menus || []).filter((m) => !m.is_addon);
+      return mainDishes.some((m) => m.price <= maxPrice);
+    });
+  }
+
+  return list;
+}
+
 async function handleApi(req, res, urlObj) {
-  const store = getStore();
+  const store = await getStore();
   const parsedUrl = urlObj || new URL(req.url, `http://${req.headers?.host || 'localhost'}`);
   const pathname = parsedUrl.pathname;
   const method = req.method.toUpperCase();
@@ -140,11 +163,14 @@ async function handleApi(req, res, urlObj) {
     if (method === 'GET' && pathname === '/api/health') {
       return sendOk(res, {
         ok: true,
-        restaurants_count: store.getRestaurantCount(),
-        peak_hour_default: isPeakHourNow()
+        db_client: store.client,
+        restaurants_count: await store.getRestaurantCount(),
+        peak_hour_default: isPeakHourNow(),
+        buildings: HUST_BUILDINGS
       });
     }
 
+    // ==================== AUTH ENDPOINTS ====================
     if (method === 'POST' && pathname === '/api/auth/register') {
       const body = await readJsonBody(req);
       const fullName = String(body.full_name || '').trim();
@@ -159,23 +185,24 @@ async function handleApi(req, res, urlObj) {
       if (password.length < 6) {
         return sendError(res, 400, 'Mật khẩu phải có ít nhất 6 ký tự');
       }
-      if (store.findUserByEmail(email)) {
+      if (await store.findUserByEmail(email)) {
         return sendError(res, 400, 'Email này đã được đăng ký tài khoản');
       }
 
       const id = `u-${Date.now().toString(36)}`;
-      const createdAt = new Date().toISOString();
-      const user = store.createUser({
+      const user = await store.createUser({
         id,
         full_name: fullName,
         student_id: studentId || 'HUST',
         email,
         phone,
         password_hash: hashPassword(password),
-        created_at: createdAt
+        points: 50,
+        auth_provider: 'password',
+        created_at: new Date().toISOString()
       });
 
-      return sendOk(res, { user, token: `hust-token-${id}` }, 'Đăng ký thành công', 201);
+      return sendOk(res, { user, token: `hust-token-${id}` }, 'Đăng ký thành công (+50 điểm SV)', 201);
     }
 
     if (method === 'POST' && pathname === '/api/auth/login') {
@@ -187,7 +214,7 @@ async function handleApi(req, res, urlObj) {
         return sendError(res, 400, 'Vui lòng nhập Email/MSSV và Mật khẩu');
       }
 
-      const userRow = store.findUserByIdentifier(identifier);
+      const userRow = await store.findUserByIdentifier(identifier);
       if (!userRow || userRow.password_hash !== hashPassword(password)) {
         return sendError(res, 400, 'Thông tin đăng nhập hoặc mật khẩu không đúng');
       }
@@ -198,19 +225,104 @@ async function handleApi(req, res, urlObj) {
           full_name: userRow.full_name,
           student_id: userRow.student_id,
           email: userRow.email,
-          phone: userRow.phone
+          phone: userRow.phone,
+          points: Number(userRow.points ?? 50),
+          auth_provider: userRow.auth_provider || 'password'
         },
         token: `hust-token-${userRow.id}`
       }, 'Đăng nhập thành công');
     }
 
+    // Streamlined 1-tap Microsoft HUST SSO (Demo)
+    if (method === 'POST' && pathname === '/api/auth/sso-hust') {
+      const userRow = await store.findUserByIdentifier('sv.hust@sis.hust.edu.vn');
+      const user = userRow
+        ? {
+            id: userRow.id,
+            full_name: userRow.full_name,
+            student_id: userRow.student_id,
+            email: userRow.email,
+            phone: userRow.phone,
+            points: Number(userRow.points ?? 120),
+            auth_provider: 'sso_hust'
+          }
+        : await store.createUser({
+            id: `u-sso-${Date.now().toString(36)}`,
+            full_name: 'Sinh viên HUST (Microsoft SSO)',
+            student_id: '20220001',
+            email: 'sv.hust@sis.hust.edu.vn',
+            phone: '0987654321',
+            password_hash: hashPassword('123456'),
+            points: 120,
+            auth_provider: 'sso_hust',
+            created_at: new Date().toISOString()
+          });
+      return sendOk(res, { user, token: `hust-sso-${user.id}` }, 'Đăng nhập Microsoft HUST thành công');
+    }
+
+    // Minimal 1-field quick sign-in via MSSV or Phone
+    if (method === 'POST' && pathname === '/api/auth/quick') {
+      const body = await readJsonBody(req);
+      const identifier = String(body.identifier || body.student_id || body.phone || '').trim();
+      const fullName = String(body.full_name || '').trim();
+      if (!identifier || identifier.length < 4) {
+        return sendError(res, 400, 'Vui lòng nhập MSSV hoặc Số điện thoại hợp lệ (>= 4 ký tự)');
+      }
+
+      const existing = await store.findUserByIdentifier(identifier);
+      if (existing) {
+        return sendOk(res, {
+          user: {
+            id: existing.id,
+            full_name: existing.full_name,
+            student_id: existing.student_id,
+            email: existing.email,
+            phone: existing.phone,
+            points: Number(existing.points ?? 50),
+            auth_provider: existing.auth_provider || 'quick'
+          },
+          token: `hust-quick-${existing.id}`
+        }, 'Đã nhận diện tài khoản sinh viên HUST');
+      }
+
+      const isPhone = /^0\d{8,10}$/.test(identifier);
+      const id = `u-q-${Date.now().toString(36)}`;
+      const cleanId = slugify(identifier) || id;
+      const newUser = await store.createUser({
+        id,
+        full_name: fullName || `SV HUST (${identifier})`,
+        student_id: isPhone ? 'HUST-SV' : identifier.toUpperCase(),
+        email: `${cleanId}@quick.sis.hust.edu.vn`,
+        phone: isPhone ? identifier : '',
+        password_hash: hashPassword(`quick_${identifier}`),
+        points: 50,
+        auth_provider: 'quick',
+        created_at: new Date().toISOString()
+      });
+
+      return sendOk(res, { user: newUser, token: `hust-quick-${id}` }, 'Đăng nhập nhanh thành công (+50 điểm thưởng)', 201);
+    }
+
+    if (method === 'GET' && pathname === '/api/auth/me') {
+      const userId = parsedUrl.searchParams.get('user_id') || '';
+      if (!userId) return sendError(res, 400, 'Thiếu user_id');
+      const user = await store.findUserById(userId);
+      if (!user) return sendError(res, 404, 'Không tìm thấy tài khoản');
+      return sendOk(res, { user });
+    }
+
+    // ==================== RESTAURANTS & DISCOVERY ====================
     if (method === 'GET' && pathname === '/api/restaurants/quick-pick') {
       const category = parsedUrl.searchParams.get('category') || 'all';
+      const building = parsedUrl.searchParams.get('building') || '';
+      const maxPrice = parsedUrl.searchParams.get('max_price') || '';
+
       if (!VALID_CATEGORIES.has(category)) {
         return sendError(res, 400, 'category chỉ nhận: com, bun_pho, fast_food hoặc all');
       }
 
-      const rows = store.getAllRestaurants(category);
+      const baseRows = await store.getAllRestaurants(category);
+      const rows = enrichByBuildingAndBudget(baseRows, building, maxPrice);
       const crowdWeight = { empty: 0, medium: 1, crowded: 3 };
       const sorted = [...rows].sort((a, b) => {
         const overA = a.eta_minutes > 15 ? 1 : 0;
@@ -218,7 +330,7 @@ async function handleApi(req, res, urlObj) {
         if (overA !== overB) return overA - overB;
         const cw = (crowdWeight[a.crowd_status] ?? 2) - (crowdWeight[b.crowd_status] ?? 2);
         if (cw !== 0) return cw;
-        return (b.hygiene_score * 100 - b.distance_meters * 0.15) - (a.hygiene_score * 100 - a.distance_meters * 0.15);
+        return (b.hygiene_score * 100 - b.distance_meters * 0.18) - (a.hygiene_score * 100 - a.distance_meters * 0.18);
       });
 
       const top3 = sorted.slice(0, 3);
@@ -228,20 +340,24 @@ async function handleApi(req, res, urlObj) {
     if (method === 'GET' && pathname === '/api/restaurants/hunger-rescue') {
       const excludeId = parsedUrl.searchParams.get('exclude_restaurant_id') || '';
       const category = parsedUrl.searchParams.get('category') || 'all';
+      const building = parsedUrl.searchParams.get('building') || '';
+      const maxPrice = parsedUrl.searchParams.get('max_price') || '';
+
       if (!VALID_CATEGORIES.has(category)) {
         return sendError(res, 400, 'category không hợp lệ');
       }
 
-      const candidates = store
-        .getAllRestaurants(category)
-        .filter((r) => r.hygiene_score >= 4.0 && r.eta_minutes <= 15);
+      const baseRows = await store.getAllRestaurants(category);
+      const candidates = enrichByBuildingAndBudget(baseRows, building, maxPrice).filter(
+        (r) => r.hygiene_score >= 4.0 && r.eta_minutes <= 15
+      );
 
       const filtered = excludeId && candidates.length > 1
         ? candidates.filter((r) => r.id !== excludeId)
         : candidates;
 
       if (filtered.length === 0) {
-        return sendError(res, 404, 'Không tìm thấy quán phù hợp đang vắng và sạch');
+        return sendError(res, 404, 'Không tìm thấy quán phù hợp theo bộ lọc hiện tại');
       }
 
       const chosen = filtered[Math.floor(Math.random() * filtered.length)];
@@ -252,6 +368,8 @@ async function handleApi(req, res, urlObj) {
       const category = parsedUrl.searchParams.get('category') || 'all';
       const badge = parsedUrl.searchParams.get('badge') || '';
       const q = (parsedUrl.searchParams.get('q') || '').trim().toLowerCase();
+      const building = parsedUrl.searchParams.get('building') || '';
+      const maxPrice = parsedUrl.searchParams.get('max_price') || '';
 
       if (!VALID_CATEGORIES.has(category)) {
         return sendError(res, 400, 'category không hợp lệ');
@@ -260,25 +378,118 @@ async function handleApi(req, res, urlObj) {
         return sendError(res, 400, 'badge chỉ nhận: clean, under_5min, hust_favorite');
       }
 
-      let result = store.getAllRestaurants(category);
+      let result = enrichByBuildingAndBudget(await store.getAllRestaurants(category), building, maxPrice);
       if (badge) {
         result = result.filter((r) => r.trust_badges.includes(badge));
       }
       if (q) {
         result = result.filter((r) => {
           if (r.name.toLowerCase().includes(q) || r.address.toLowerCase().includes(q)) return true;
-          const dishes = store.getMenusByRestaurant(r.id);
-          return dishes.some((d) => d.dish_name.toLowerCase().includes(q));
+          return (r.menus || []).some((d) => d.dish_name.toLowerCase().includes(q));
         });
+      }
+
+      if (building) {
+        result.sort((a, b) => a.distance_meters - b.distance_meters || a.eta_minutes - b.eta_minutes);
       }
 
       return sendOk(res, result);
     }
 
+    // ==================== REVIEWS CRUD ENDPOINTS ====================
+    const restReviewsMatch = pathname.match(/^\/api\/restaurants\/([^/]+)\/reviews$/);
+    if (restReviewsMatch) {
+      const restaurantId = decodeURIComponent(restReviewsMatch[1]);
+      const rest = await store.getRestaurantById(restaurantId);
+      if (!rest) return sendError(res, 404, 'Không tìm thấy quán ăn');
+
+      if (method === 'GET') {
+        const reviews = await store.getReviewsByRestaurant(restaurantId);
+        return sendOk(res, {
+          restaurant: rest,
+          reviews
+        });
+      }
+
+      if (method === 'POST') {
+        const body = await readJsonBody(req);
+        const authorName = String(body.author_name || '').trim();
+        const authorMssv = String(body.author_mssv || '').trim();
+        const comment = String(body.comment || '').trim();
+        const rating = Number(body.rating);
+        const hygieneRating = body.hygiene_rating !== undefined ? Number(body.hygiene_rating) : rating;
+        const waitMinutes = body.actual_wait_minutes !== undefined ? Number(body.actual_wait_minutes) : rest.eta_minutes;
+        const imageUrl = String(body.image_url || '').trim();
+        const userId = body.user_id || null;
+
+        if (!authorName) return sendError(res, 400, 'Vui lòng nhập tên người đánh giá');
+        if (!comment) return sendError(res, 400, 'Vui lòng nhập nội dung nhận xét');
+        if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+          return sendError(res, 400, 'rating phải từ 1 đến 5 sao');
+        }
+        if (!Number.isFinite(hygieneRating) || hygieneRating < 1 || hygieneRating > 5) {
+          return sendError(res, 400, 'hygiene_rating phải từ 1 đến 5 sao');
+        }
+
+        const reviewId = `rev-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000)}`;
+        const created = await store.createReview({
+          id: reviewId,
+          restaurant_id: restaurantId,
+          user_id: userId,
+          author_name: authorName.slice(0, 80),
+          author_mssv: authorMssv.slice(0, 32),
+          rating,
+          hygiene_rating: hygieneRating,
+          actual_wait_minutes: Math.min(60, Math.max(1, Math.round(waitMinutes || 5))),
+          comment: comment.slice(0, 500),
+          image_url: imageUrl.slice(0, 500)
+        });
+        const updatedRestaurant = await store.getRestaurantById(restaurantId);
+        return sendOk(res, { review: created, restaurant: updatedRestaurant }, 'Đã đăng đánh giá của bạn', 201);
+      }
+    }
+
+    const reviewItemMatch = pathname.match(/^\/api\/reviews\/([^/]+)$/);
+    if (reviewItemMatch) {
+      const reviewId = decodeURIComponent(reviewItemMatch[1]);
+      const existing = await store.getReviewById(reviewId);
+      if (!existing) return sendError(res, 404, 'Không tìm thấy đánh giá');
+
+      if (method === 'PATCH') {
+        const body = await readJsonBody(req);
+        if (body.rating !== undefined && (!Number.isFinite(Number(body.rating)) || Number(body.rating) < 1 || Number(body.rating) > 5)) {
+          return sendError(res, 400, 'rating phải từ 1 đến 5 sao');
+        }
+        if (body.hygiene_rating !== undefined && (!Number.isFinite(Number(body.hygiene_rating)) || Number(body.hygiene_rating) < 1 || Number(body.hygiene_rating) > 5)) {
+          return sendError(res, 400, 'hygiene_rating phải từ 1 đến 5 sao');
+        }
+        if (body.comment !== undefined && !String(body.comment).trim()) {
+          return sendError(res, 400, 'Nội dung đánh giá không được để trống');
+        }
+        const updated = await store.updateReview(reviewId, {
+          author_name: body.author_name !== undefined ? String(body.author_name).trim().slice(0, 80) : undefined,
+          rating: body.rating !== undefined ? Number(body.rating) : undefined,
+          hygiene_rating: body.hygiene_rating !== undefined ? Number(body.hygiene_rating) : undefined,
+          actual_wait_minutes: body.actual_wait_minutes !== undefined ? Math.min(60, Math.max(1, Math.round(Number(body.actual_wait_minutes)))) : undefined,
+          comment: body.comment !== undefined ? String(body.comment).trim().slice(0, 500) : undefined,
+          image_url: body.image_url !== undefined ? String(body.image_url).trim().slice(0, 500) : undefined
+        });
+        const updatedRestaurant = await store.getRestaurantById(existing.restaurant_id);
+        return sendOk(res, { review: updated, restaurant: updatedRestaurant }, 'Đã cập nhật đánh giá');
+      }
+
+      if (method === 'DELETE') {
+        const deleted = await store.deleteReview(reviewId);
+        const updatedRestaurant = await store.getRestaurantById(existing.restaurant_id);
+        return sendOk(res, { deleted_id: deleted.id, restaurant: updatedRestaurant }, 'Đã xóa đánh giá');
+      }
+    }
+
+    // ==================== ETA & DETAIL ENDPOINTS ====================
     const etaMatch = pathname.match(/^\/api\/restaurants\/([^/]+)\/eta$/);
     if (etaMatch) {
       const id = decodeURIComponent(etaMatch[1]);
-      const row = store.getRestaurantById(id);
+      const row = await store.getRestaurantById(id);
       if (!row) return sendError(res, 404, 'Không tìm thấy quán ăn');
 
       if (method === 'GET') {
@@ -287,7 +498,11 @@ async function handleApi(req, res, urlObj) {
           name: row.name,
           eta_minutes: row.eta_minutes,
           crowd_status: row.crowd_status,
-          is_overloaded: row.eta_minutes > 15
+          active_orders_count: row.active_orders_count,
+          eta_updated_at: row.eta_updated_at,
+          eta_updated_minutes_ago: row.eta_updated_minutes_ago,
+          data_source: row.data_source,
+          is_overloaded: row.is_overloaded
         });
       }
 
@@ -303,7 +518,7 @@ async function handleApi(req, res, urlObj) {
           return sendError(res, 400, 'crowd_status chỉ nhận: empty, medium, crowded');
         }
 
-        const updated = store.updateRestaurantEta(id, eta, crowd);
+        const updated = await store.updateRestaurantEta(id, eta, crowd);
         return sendOk(res, updated);
       }
     }
@@ -311,14 +526,14 @@ async function handleApi(req, res, urlObj) {
     const menuMatch = pathname.match(/^\/api\/restaurants\/([^/]+)\/express-menu$/);
     if (method === 'GET' && menuMatch) {
       const id = decodeURIComponent(menuMatch[1]);
-      const restaurant = store.getRestaurantById(id);
+      const restaurant = await store.getRestaurantById(id);
       if (!restaurant) return sendError(res, 404, 'Không tìm thấy quán ăn');
 
       const mode = parsedUrl.searchParams.get('mode');
       const currentTime = parsedUrl.searchParams.get('current_time');
       const isPeak = mode === 'peak' ? true : mode === 'full' ? false : isPeakHourNow(currentTime);
 
-      const allMenus = store.getMenusByRestaurant(id);
+      const allMenus = await store.getMenusByRestaurant(id);
       const filteredMenus = isPeak
         ? allMenus.filter((m) => m.is_peak_combo && m.prep_minutes < 5).slice(0, 5)
         : allMenus;
@@ -333,22 +548,32 @@ async function handleApi(req, res, urlObj) {
     const detailMatch = pathname.match(/^\/api\/restaurants\/([^/]+)$/);
     if (method === 'GET' && detailMatch) {
       const id = decodeURIComponent(detailMatch[1]);
-      const restaurant = store.getRestaurantById(id);
+      const restaurant = await store.getRestaurantById(id);
       if (!restaurant) return sendError(res, 404, 'Không tìm thấy quán ăn');
 
-      const allMenus = store.getMenusByRestaurant(id);
-      const alternative = store.findAlternativeRestaurant(restaurant.category, restaurant.id);
+      const [allMenus, alternative, reviews] = await Promise.all([
+        store.getMenusByRestaurant(id),
+        store.findAlternativeRestaurant(restaurant.category, restaurant.id),
+        store.getReviewsByRestaurant(id)
+      ]);
 
       return sendOk(res, {
         restaurant,
         menus: allMenus,
-        alternative_restaurant: alternative
+        alternative_restaurant: alternative,
+        reviews,
+        buildings: HUST_BUILDINGS
       });
     }
 
+    // ==================== REAL ORDERS ENDPOINTS ====================
     if (method === 'GET' && pathname === '/api/orders') {
       const userId = parsedUrl.searchParams.get('user_id') || '';
-      return sendOk(res, store.getOrdersByUser(userId));
+      const restaurantId = parsedUrl.searchParams.get('restaurant_id') || '';
+      const status = parsedUrl.searchParams.get('status') || '';
+      const limit = Number(parsedUrl.searchParams.get('limit') || 40);
+      const orders = await store.getOrders({ userId, restaurantId, status, limit });
+      return sendOk(res, orders);
     }
 
     if (method === 'POST' && pathname === '/api/orders') {
@@ -362,10 +587,12 @@ async function handleApi(req, res, urlObj) {
         customer_note = '',
         payment_method = 'cash',
         payment_status = null,
-        user_id = null
+        user_id = null,
+        use_points = false,
+        building = 'library_tqb'
       } = body;
 
-      const rest = store.getRestaurantById(restaurant_id);
+      const rest = await store.getRestaurantById(restaurant_id);
       if (!rest) return sendError(res, 400, 'restaurant_id không tồn tại');
 
       const arrival = Number(arrival_minutes);
@@ -376,7 +603,7 @@ async function handleApi(req, res, urlObj) {
       let orderItems = [];
       let primaryDishId = dish_id;
       let totalQty = 0;
-      let totalPrice = 0;
+      let rawPrice = 0;
 
       if (Array.isArray(items) && items.length > 0) {
         for (const it of items) {
@@ -384,7 +611,7 @@ async function handleApi(req, res, urlObj) {
           if (!Number.isInteger(qty) || qty < 1 || qty > 10) {
             return sendError(res, 400, 'quantity của mỗi món phải từ 1 đến 10');
           }
-          const menuRow = store.findMenuItem(it.dish_id, restaurant_id);
+          const menuRow = await store.findMenuItem(it.dish_id, restaurant_id);
           if (!menuRow) {
             return sendError(res, 400, `dish_id ${it.dish_id} không khớp với quán`);
           }
@@ -396,7 +623,7 @@ async function handleApi(req, res, urlObj) {
             image_url: menuRow.image_url
           });
           totalQty += qty;
-          totalPrice += menuRow.price * qty;
+          rawPrice += menuRow.price * qty;
         }
         primaryDishId = orderItems[0].dish_id;
       } else {
@@ -404,7 +631,7 @@ async function handleApi(req, res, urlObj) {
         if (!Number.isInteger(qty) || qty < 1 || qty > 10) {
           return sendError(res, 400, 'quantity phải là số nguyên từ 1 đến 10');
         }
-        const menuRow = store.findMenuItem(dish_id, restaurant_id);
+        const menuRow = await store.findMenuItem(dish_id, restaurant_id);
         if (!menuRow) {
           return sendError(res, 400, 'dish_id không tồn tại hoặc không thuộc quán này');
         }
@@ -416,8 +643,18 @@ async function handleApi(req, res, urlObj) {
           image_url: menuRow.image_url
         }];
         totalQty = qty;
-        totalPrice = menuRow.price * qty;
+        rawPrice = menuRow.price * qty;
       }
+
+      // Check student loyalty points redemption (50 pts = -5.000đ)
+      let voucherDiscount = 0;
+      if (use_points && user_id) {
+        const u = await store.findUserById(user_id);
+        if (u && Number(u.points) >= 50) {
+          voucherDiscount = Math.min(5000, rawPrice);
+        }
+      }
+      const totalPrice = Math.max(0, rawPrice - voucherDiscount);
 
       const numPart = Math.floor(10 + Math.random() * 89);
       const letter = ['A', 'B', 'H', 'K'][Math.floor(Math.random() * 4)];
@@ -425,9 +662,11 @@ async function handleApi(req, res, urlObj) {
       const orderId = `${letter}${numPart}-${Date.now().toString().slice(-4)}`;
       const createdAt = new Date().toISOString();
       const payMethod = payment_method === 'momo' ? 'momo' : 'cash';
-      const payStatus = payment_status === 'paid' ? 'paid' : 'unpaid';
+      const payStatus = payMethod === 'momo' && payment_status === 'paid' ? 'paid' : 'unpaid';
+      const receiptCode = payStatus === 'paid' ? `MOMO-${letter}${numPart}-${Date.now().toString().slice(-4)}` : '';
+      const paidAt = payStatus === 'paid' ? createdAt : '';
 
-      const createdOrder = store.createOrder({
+      const createdOrder = await store.createOrder({
         id: orderId,
         order_code: orderCode,
         user_id: user_id || null,
@@ -439,12 +678,17 @@ async function handleApi(req, res, urlObj) {
         arrival_minutes: arrival,
         payment_method: payMethod,
         payment_status: payStatus,
+        receipt_code: receiptCode,
+        paid_at: paidAt,
+        voucher_discount: voucherDiscount,
+        building: String(building || 'library_tqb'),
         customer_note: String(customer_note || '').slice(0, 200),
         status: 'received',
         created_at: createdAt
       });
 
-      return sendOk(res, createdOrder, 'Đặt trước thành công', 201);
+      const refreshedUser = user_id ? await store.findUserById(user_id) : null;
+      return sendOk(res, { ...createdOrder, user_points: refreshedUser?.points }, 'Đặt trước thành công', 201);
     }
 
     const orderStatusMatch = pathname.match(/^\/api\/orders\/([^/]+)\/status$/);
@@ -454,10 +698,10 @@ async function handleApi(req, res, urlObj) {
       const nextStatus = body.status;
 
       if (!VALID_ORDER_STATUS.has(nextStatus)) {
-        return sendError(res, 400, 'status chỉ nhận: received, preparing, ready');
+        return sendError(res, 400, 'status chỉ nhận: received, preparing, ready, completed, cancelled');
       }
 
-      const updated = store.updateOrderStatus(orderId, nextStatus);
+      const updated = await store.updateOrderStatus(orderId, nextStatus);
       if (!updated) return sendError(res, 404, 'Không tìm thấy đơn hàng');
       return sendOk(res, updated);
     }
@@ -465,16 +709,18 @@ async function handleApi(req, res, urlObj) {
     const orderGetMatch = pathname.match(/^\/api\/orders\/([^/]+)$/);
     if (method === 'GET' && orderGetMatch) {
       const orderId = decodeURIComponent(orderGetMatch[1]);
-      const existing = store.getOrderById(orderId);
+      const existing = await store.getOrderById(orderId);
       if (!existing) return sendError(res, 404, 'Không tìm thấy đơn hàng');
       return sendOk(res, existing);
     }
 
+    // ==================== MAPS ENDPOINTS ====================
     if (method === 'GET' && pathname === '/api/maps/config') {
       return sendOk(res, {
         has_google_maps_key: Boolean(process.env.GOOGLE_MAPS_API_KEY),
         center: HUST_CENTER,
-        total_restaurants: store.getRestaurantCount()
+        buildings: HUST_BUILDINGS,
+        total_restaurants: await store.getRestaurantCount()
       });
     }
 
@@ -493,7 +739,7 @@ async function handleApi(req, res, urlObj) {
         if (!resp.ok || (json.status !== 'OK' && json.status !== 'ZERO_RESULTS')) {
           return sendError(res, 400, `Google Places API lỗi: ${json.error_message || json.status}`);
         }
-        const inserted = upsertExternalPlaces(store, (json.results || []).slice(0, 12).map((p) => ({
+        const inserted = await upsertExternalPlaces(store, (json.results || []).slice(0, 12).map((p) => ({
           place_id: p.place_id,
           name: p.name,
           address: p.vicinity || 'Khu vực ĐHBK Hà Nội',
@@ -505,7 +751,7 @@ async function handleApi(req, res, urlObj) {
         return sendOk(res, { provider: 'google_places_api', synced_count: inserted });
       }
 
-      const overpassQuery = `[out:json][timeout:12];(node["amenity"~"restaurant|fast_food|cafe"](around:650,${HUST_CENTER.lat},${HUST_CENTER.lng}););out body 15;`;
+      const overpassQuery = `[out:json][timeout:12];(node["amenity"~"restaurant|fast_food|cafe"](around:750,${HUST_CENTER.lat},${HUST_CENTER.lng}););out body 20;`;
       const osmResp = await fetch('https://overpass-api.de/api/interpreter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -516,7 +762,7 @@ async function handleApi(req, res, urlObj) {
       }
       const osmData = await osmResp.json();
       const elements = (osmData.elements || []).filter((el) => el.tags && el.tags.name);
-      const inserted = upsertExternalPlaces(store, elements.slice(0, 12).map((el) => ({
+      const inserted = await upsertExternalPlaces(store, elements.slice(0, 15).map((el) => ({
         place_id: `osm_${el.id}`,
         name: el.tags.name,
         address: el.tags['addr:street']
@@ -537,7 +783,7 @@ async function handleApi(req, res, urlObj) {
   }
 }
 
-function upsertExternalPlaces(store, places, source) {
+async function upsertExternalPlaces(store, places, source) {
   let count = 0;
   const fallbackImgs = {
     com: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=800&q=80',
@@ -549,10 +795,10 @@ function upsertExternalPlaces(store, places, source) {
     const id = `${source}-${slugify(p.name) || p.place_id}`;
     const cat = inferCategoryFromName(p.name);
     const dist = Math.max(50, haversineMeters(HUST_CENTER.lat, HUST_CENTER.lng, p.lat, p.lng));
-    const walk = Math.max(1, Math.round(dist / 75));
+    const walk = Math.max(1, Math.round(dist / 78));
     const img = fallbackImgs[cat];
 
-    const inserted = store.insertPlace(
+    const inserted = await store.insertPlace(
       {
         id,
         name: p.name,
@@ -565,6 +811,8 @@ function upsertExternalPlaces(store, places, source) {
         hygiene_score: Math.min(5, Math.max(4.1, Number(p.rating) || 4.5)),
         review_count: Number(p.reviews) || 120,
         trust_badges: ['clean', 'under_5min', 'hust_favorite'],
+        portion_note: 'Suất ăn sinh viên phục vụ nhanh quanh Bách Khoa',
+        data_source: source === 'google' ? 'Google Places API' : 'OpenStreetMap Live Sync',
         image_url: img,
         lat: p.lat,
         lng: p.lng,
