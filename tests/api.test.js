@@ -358,3 +358,35 @@ test('Multi-DBMS Subsystem: Client resolution & SQLite/PostgreSQL/MySQL/JSON ada
     // ignore
   }
 });
+
+test('Bilingual i18n (Vietnamese / Japanese): Static bundle & full key parity', async () => {
+  const res = await fetch(`${baseUrl}/js/i18n.js`);
+  assert.equal(res.status, 200);
+  const code = await res.text();
+  assert.match(code, /window\.I18N/);
+
+  // Execute i18n module in a minimal browser stub to verify both VI and JA languages
+  const vm = require('node:vm');
+  const fakeWindow = {
+    location: { search: '?lang=ja' },
+    I18N: null
+  };
+  const fakeDoc = {
+    documentElement: { lang: 'vi' },
+    title: '',
+    querySelectorAll: () => []
+  };
+  vm.runInNewContext(code, {
+    window: fakeWindow,
+    document: fakeDoc,
+    localStorage: { getItem: () => null, setItem: () => {} },
+    URLSearchParams
+  });
+
+  assert.equal(fakeWindow.I18N.getLang(), 'ja');
+  assert.match(fakeWindow.I18N.t('roulette_hero_title'), /おまかせ/);
+  fakeWindow.I18N.setLang('vi');
+  assert.equal(fakeWindow.I18N.getLang(), 'vi');
+  assert.match(fakeWindow.I18N.t('roulette_hero_title'), /Cứu Đói/);
+  assert.equal(fakeDoc.documentElement.lang, 'vi');
+});

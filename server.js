@@ -13,6 +13,7 @@ const STATIC_FILES = {
   '/index.html': { file: path.join(__dirname, 'index.html'), type: 'text/html; charset=utf-8' },
   '/screen_flow_viewer.html': { file: path.join(__dirname, 'screen_flow_viewer.html'), type: 'text/html; charset=utf-8' },
   '/css/style.css': { file: path.join(__dirname, 'css', 'style.css'), type: 'text/css; charset=utf-8' },
+  '/js/i18n.js': { file: path.join(__dirname, 'js', 'i18n.js'), type: 'application/javascript; charset=utf-8' },
   '/js/app.js': { file: path.join(__dirname, 'js', 'app.js'), type: 'application/javascript; charset=utf-8' },
   '/js/api.js': { file: path.join(__dirname, 'js', 'api.js'), type: 'application/javascript; charset=utf-8' },
   '/js/fallback-data.js': { file: path.join(__dirname, 'js', 'fallback-data.js'), type: 'application/javascript; charset=utf-8' }

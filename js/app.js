@@ -32,11 +32,16 @@
   };
 
   const BUILDINGS = [
-    { id: 'library_tqb', label: '📍 Thư viện Tạ Quang Bửu' },
-    { id: 'd3_d5', label: '🏛️ Nhà D3 - D5' },
-    { id: 'parabol', label: '⛩️ Cổng Parabol' },
-    { id: 'ktx_b10', label: '🏠 KTX B1 - B10' }
+    { id: 'library_tqb', key: 'building_library_tqb' },
+    { id: 'd3_d5', key: 'building_d3_d5' },
+    { id: 'parabol', key: 'building_parabol' },
+    { id: 'ktx_b10', key: 'building_ktx_b10' }
   ];
+
+  const t = (key, params) => (window.I18N ? window.I18N.t(key, params) : key);
+  const trBadge = (code, fallback) => (window.I18N ? window.I18N.badgeLabel(code, fallback) : fallback);
+  const trPortion = (note, cat) => (window.I18N ? window.I18N.translatePortionNote(note, cat) : note);
+  const trSource = (src) => (window.I18N ? window.I18N.translateDataSource(src) : src);
 
   // Global Frontend State (Task No.2)
   const state = {
@@ -164,7 +169,7 @@
     return badgesVi
       .map((b) => {
         const icon = BADGE_ICON_MAP[b.code] || '✓';
-        return `<span class="trust-pill ${escHtml(b.code)}">${icon} ${escHtml(b.label)}</span>`;
+        return `<span class="trust-pill ${escHtml(b.code)}">${icon} ${escHtml(trBadge(b.code, b.label))}</span>`;
       })
       .join('');
   }
@@ -180,7 +185,7 @@
 
     if (state.activeOrder) {
       DOM.navActiveOrderBtn.classList.remove('hidden');
-      DOM.navActiveOrderText.textContent = `Đơn ${state.activeOrder.order_code}`;
+      DOM.navActiveOrderText.textContent = `${t('nav_order_prefix')} ${state.activeOrder.order_code}`;
     } else {
       DOM.navActiveOrderBtn.classList.add('hidden');
     }
@@ -259,9 +264,9 @@
     DOM.root.innerHTML = `
       <section class="hero-grid">
         <div>
-          <div class="hero-eyebrow">Chào bạn, sinh viên Bách Khoa</div>
-          <h1 class="hero-title">Trưa nay<br>ăn gì?</h1>
-          <p class="hero-desc">Chọn quán trong 3 phút, đặt trước, đến là ăn — kịp giờ vào lớp.</p>
+          <div class="hero-eyebrow">${escHtml(t('hero_eyebrow'))}</div>
+          <h1 class="hero-title">${t('hero_title_html')}</h1>
+          <p class="hero-desc">${escHtml(t('hero_desc'))}</p>
 
           <div class="search-wrap">
             <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -272,23 +277,23 @@
               class="search-input"
               id="homeSearchInput"
               value="${escHtml(state.searchQuery)}"
-              placeholder="Tìm quán, món... (vd: phở, bánh mì)"
+              placeholder="${escHtml(t('search_placeholder'))}"
               autocomplete="off"
             >
-            <button type="button" class="search-clear ${state.searchQuery ? '' : 'hidden'}" id="btnClearSearch" aria-label="Xóa tìm kiếm">✕</button>
+            <button type="button" class="search-clear ${state.searchQuery ? '' : 'hidden'}" id="btnClearSearch" aria-label="Clear">✕</button>
           </div>
 
           <div class="hero-stats">
-            <span><strong>${state.totalRestaurants}</strong> quán quanh trường</span>
-            <span><strong>&lt;5p</strong> lên món trung bình</span>
-            <span><strong>45p</strong> nghỉ trưa vẫn thong thả</span>
+            <span><strong>${state.totalRestaurants}</strong> ${escHtml(t('stat_places'))}</span>
+            <span><strong>&lt;5p</strong> ${escHtml(t('stat_prep'))}</span>
+            <span><strong>45p</strong> ${escHtml(t('stat_break'))}</span>
           </div>
         </div>
 
         <div class="roulette-hero-card">
           <div>
             <div class="roulette-card-top">
-              <span class="roulette-pill">🎯 ONE-TAP ROULETTE</span>
+              <span class="roulette-pill">${escHtml(t('roulette_badge'))}</span>
               <div class="roulette-dice-box" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect width="12" height="12" x="2" y="10" rx="2" ry="2"/>
@@ -297,11 +302,11 @@
                 </svg>
               </div>
             </div>
-            <h2 class="roulette-hero-title">Cứu Đói!</h2>
-            <p class="roulette-hero-desc">Lười nghĩ? Một chạm — app tự chọn quán đang vắng, sạch sẽ kèm món best-seller cho bạn.</p>
+            <h2 class="roulette-hero-title">${escHtml(t('roulette_hero_title'))}</h2>
+            <p class="roulette-hero-desc">${escHtml(t('roulette_hero_desc'))}</p>
           </div>
           <button type="button" class="btn-roulette-hero" id="btnHeroRoulette">
-            Bấm để quay →
+            ${escHtml(t('roulette_hero_btn'))}
           </button>
         </div>
       </section>
@@ -317,11 +322,11 @@
             </svg>
           </div>
           <div>
-            <h3 style="font-size:15.5px; font-weight:700;">Bản đồ ${state.totalRestaurants} quán ăn quanh ĐHBK Hà Nội</h3>
-            <p style="font-size:13px; color:#6B7280;">Xem vị trí thực tế từng quán quanh trường và mở chỉ đường đi bộ trên Google Maps.</p>
+            <h3 style="font-size:15.5px; font-weight:700;">${escHtml(t('map_banner_title', { count: state.totalRestaurants }))}</h3>
+            <p style="font-size:13px; color:#6B7280;">${escHtml(t('map_banner_desc'))}</p>
           </div>
         </div>
-        <button type="button" class="btn-outline" id="btnOpenMapFromHome">🗺️ Mở bản đồ quanh HUST</button>
+        <button type="button" class="btn-outline" id="btnOpenMapFromHome">${escHtml(t('map_banner_btn'))}</button>
       </section>
     `;
 
@@ -362,14 +367,14 @@
     const filterBarHtml = `
       <div class="filter-bar-wrap">
         <div class="filter-group">
-          <span class="filter-label">Ngân sách:</span>
-          <button type="button" class="cat-pill ${!state.maxPrice ? 'active' : ''}" data-budget="">Tất cả giá</button>
-          <button type="button" class="cat-pill ${state.maxPrice === '35000' ? 'active' : ''}" data-budget="35000">💸 ≤ 35.000đ</button>
+          <span class="filter-label">${escHtml(t('filter_budget'))}</span>
+          <button type="button" class="cat-pill ${!state.maxPrice ? 'active' : ''}" data-budget="">${escHtml(t('filter_budget_all'))}</button>
+          <button type="button" class="cat-pill ${state.maxPrice === '35000' ? 'active' : ''}" data-budget="35000">${escHtml(t('filter_budget_35k'))}</button>
         </div>
         <div class="filter-group">
-          <label for="buildingRouteSelect" class="filter-label">Tiết sau học ở:</label>
+          <label for="buildingRouteSelect" class="filter-label">${escHtml(t('filter_building'))}</label>
           <select id="buildingRouteSelect" class="building-select">
-            ${BUILDINGS.map((b) => `<option value="${b.id}" ${state.building === b.id ? 'selected' : ''}>${b.label}</option>`).join('')}
+            ${BUILDINGS.map((b) => `<option value="${b.id}" ${state.building === b.id ? 'selected' : ''}>${escHtml(t(b.key))}</option>`).join('')}
           </select>
         </div>
       </div>
@@ -401,13 +406,13 @@
         ${filterBarHtml}
         <div class="section-head-row">
           <div>
-            <h2 class="section-title">Kết quả cho “${escHtml(q)}”</h2>
-            <p class="section-sub">${state.searchResults.length} quán phù hợp</p>
+            <h2 class="section-title">${escHtml(t('search_results_title', { q }))}</h2>
+            <p class="section-sub">${escHtml(t('search_results_count', { count: state.searchResults.length }))}</p>
           </div>
         </div>
         ${
           state.searchResults.length === 0
-            ? `<div class="empty-search-box">Không tìm thấy quán nào. Thử bỏ bộ lọc hoặc bấm <button type="button" id="btnEmptyRoulette">Cứu Đói</button> nhé!</div>`
+            ? `<div class="empty-search-box">${t('empty_search_html')}</div>`
             : `<div class="cards-grid">${state.searchResults.map((r, i) => renderRestaurantCard(r, i + 1)).join('')}</div>`
         }
       `;
@@ -434,25 +439,25 @@
     }
 
     const categories = [
-      { id: 'all', label: 'Gợi ý hôm nay' },
-      { id: 'com', label: 'Cơm' },
-      { id: 'bun_pho', label: 'Bún / Phở' },
-      { id: 'fast_food', label: 'Đồ ăn nhanh' }
+      { id: 'all', label: t('cat_all') },
+      { id: 'com', label: t('cat_com') },
+      { id: 'bun_pho', label: t('cat_bun_pho') },
+      { id: 'fast_food', label: t('cat_fast_food') }
     ];
 
     container.innerHTML = `
       ${filterBarHtml}
       <div class="section-head-row">
         <div>
-          <h2 class="section-title">${state.showAllRestaurants ? `Danh sách quán quanh HUST (${displayList.length})` : 'Quick-Pick 3'}</h2>
-          <p class="section-sub">Chỉ ưu tiên quán đang vắng • gần tòa nhà bạn chọn • vệ sinh cao</p>
+          <h2 class="section-title">${state.showAllRestaurants ? escHtml(t('qp_all_title', { count: displayList.length })) : escHtml(t('qp_title'))}</h2>
+          <p class="section-sub">${escHtml(t('qp_sub'))}</p>
         </div>
         <div class="cat-pills">
           ${categories
             .map(
               (c) => `
             <button type="button" class="cat-pill ${state.category === c.id ? 'active' : ''}" data-cat="${c.id}">
-              ${c.label}
+              ${escHtml(c.label)}
             </button>`
             )
             .join('')}
@@ -460,13 +465,13 @@
       </div>
       ${
         displayList.length === 0
-          ? `<div class="empty-search-box">Không có quán khớp bộ lọc hiện tại. <button type="button" id="btnResetFiltersEmpty">Bỏ lọc giá</button></div>`
+          ? `<div class="empty-search-box">${t('empty_filter_html')}</div>`
           : `<div class="cards-grid">${displayList.map((r, i) => renderRestaurantCard(r, i + 1)).join('')}</div>`
       }
       <div class="browse-all-bar">
-        <span style="font-size:13px; color:#6B7280;">Đang hiển thị ${displayList.length} quán thực tế quanh ĐHBK Hà Nội</span>
+        <span style="font-size:13px; color:#6B7280;">${escHtml(t('browse_count_note', { count: displayList.length }))}</span>
         <button type="button" class="btn-outline" id="btnToggleShowAll">
-          ${state.showAllRestaurants ? '⬆ Thu gọn về Quick-Pick 3' : '📋 Xem thêm tất cả quán quanh HUST'}
+          ${state.showAllRestaurants ? escHtml(t('btn_show_less')) : escHtml(t('btn_show_all'))}
         </button>
       </div>
     `;
@@ -494,8 +499,8 @@
   function renderRestaurantCard(r, rankNum) {
     const overloaded = r.is_overloaded || r.eta_minutes > 15;
     const statusText = overloaded
-      ? `Quá tải • Chờ ~${r.eta_minutes}p`
-      : `Đang vắng • Chờ ~${r.eta_minutes}p`;
+      ? t('status_overloaded', { eta: r.eta_minutes })
+      : t('status_available', { eta: r.eta_minutes });
     const minsAgo = r.eta_updated_minutes_ago ?? 1;
     const activeOrders = r.active_orders_count || 0;
 
@@ -504,28 +509,28 @@
         <div class="rest-card-img-wrap">
           <img src="${escHtml(r.image_url)}" alt="${escHtml(r.name)}" onerror="this.src='${FALLBACK_FOOD_SVG}'">
           <span class="rank-badge">${rankNum}</span>
-          <span class="status-overlay-pill ${overloaded ? 'overloaded' : 'ok'}">${statusText}</span>
+          <span class="status-overlay-pill ${overloaded ? 'overloaded' : 'ok'}">${escHtml(statusText)}</span>
         </div>
 
         <div class="rest-card-body">
           <div class="rest-card-title-row">
             <h3 class="rest-card-title">${escHtml(r.name)}</h3>
-            <a href="${escHtml(r.google_maps_url)}" target="_blank" rel="noopener noreferrer" class="rest-map-mini" title="Chỉ đường Google Maps" onclick="event.stopPropagation()">📍</a>
+            <a href="${escHtml(r.google_maps_url)}" target="_blank" rel="noopener noreferrer" class="rest-map-mini" title="${escHtml(t('gmaps_dir_title'))}" onclick="event.stopPropagation()">📍</a>
           </div>
 
           <div class="rest-meta-row">
             <span class="star">★</span>
             <strong>${r.hygiene_score}</strong>
-            <span>(${formatReviews(r.review_count)}) • ${r.distance_meters}m (${r.walk_minutes}p)</span>
+            <span>(${formatReviews(r.review_count)}) • ${r.distance_meters}m (${escHtml(t('walk_short', { m: r.walk_minutes }))})</span>
           </div>
 
           <div class="eta-proof-strip">
-            <span>🕒 Cập nhật ${minsAgo}p trước</span>
+            <span>🕒 ${escHtml(t('updated_mins_ago', { m: minsAgo }))}</span>
             <span>•</span>
-            <span><strong>${activeOrders}</strong> đơn đang chờ</span>
+            <span>${escHtml(t('pending_orders', { n: activeOrders }))}</span>
           </div>
 
-          <div class="portion-tag">🍱 ${escHtml(r.portion_note || 'Suất đầy đặn chuẩn HUST')}</div>
+          <div class="portion-tag">🍱 ${escHtml(trPortion(r.portion_note || t('combo_default'), r.category))}</div>
 
           <div class="trust-badges-row">
             ${renderTrustBadges(r.trust_badges_vi)}
@@ -534,9 +539,9 @@
           <div class="rest-card-footer">
             <div>
               <div class="best-seller-text">
-                Best-seller: <strong>${escHtml(r.best_seller ? r.best_seller.dish_name : 'Combo trưa')}</strong>
+                ${escHtml(t('bestseller_label'))}: <strong>${escHtml(r.best_seller ? r.best_seller.dish_name : t('combo_default'))}</strong>
               </div>
-              ${overloaded ? '<div class="overload-hint-text">Đang đông — nên cân nhắc</div>' : ''}
+              ${overloaded ? `<div class="overload-hint-text">${escHtml(t('overload_hint'))}</div>` : ''}
             </div>
             <div class="card-price">${r.best_seller ? formatVND(r.best_seller.price) : '35.000đ'}</div>
           </div>
@@ -585,13 +590,13 @@
 
       const overloaded = restaurant.is_overloaded || restaurant.eta_minutes > 15;
       const statusPill = overloaded
-        ? `<span class="status-overlay-pill overloaded">Quá tải • Chờ ~${restaurant.eta_minutes}p</span>`
-        : `<span class="status-overlay-pill ok">Đang vắng • Chờ ~${restaurant.eta_minutes}p</span>`;
+        ? `<span class="status-overlay-pill overloaded">${escHtml(t('status_overloaded', { eta: restaurant.eta_minutes }))}</span>`
+        : `<span class="status-overlay-pill ok">${escHtml(t('status_available', { eta: restaurant.eta_minutes }))}</span>`;
       const minsAgo = restaurant.eta_updated_minutes_ago ?? 1;
       const activeOrders = restaurant.active_orders_count || 0;
 
       DOM.root.innerHTML = `
-        <button type="button" class="btn-back" id="btnDetailBack">← Quay lại</button>
+        <button type="button" class="btn-back" id="btnDetailBack">${escHtml(t('btn_back'))}</button>
 
         <div class="two-col-layout">
           <div>
@@ -602,7 +607,7 @@
                 <h1 class="detail-res-name">${escHtml(restaurant.name)}</h1>
                 <div class="detail-res-meta">
                   <span>★ <strong id="detailHygieneScore">${restaurant.hygiene_score}</strong> (<span id="detailReviewCount">${formatReviews(restaurant.review_count)}</span>)</span>
-                  <span>• ${restaurant.distance_meters}m (${restaurant.walk_minutes}p đi bộ)</span>
+                  <span>• ${restaurant.distance_meters}m (${escHtml(t('walk_long', { m: restaurant.walk_minutes }))})</span>
                   <span>• ${escHtml(restaurant.address)}</span>
                 </div>
               </div>
@@ -615,8 +620,8 @@
                 <div class="callout-red-top">
                   <div style="font-size:20px; color:#DC2626;">⚠️</div>
                   <div>
-                    <h4>Quán đang quá tải, cân nhắc trước khi đặt!</h4>
-                    <p>Thời gian chờ hiện tại <strong>~${restaurant.eta_minutes} phút</strong> (dựa trên <strong>${activeOrders} đơn đang chờ</strong> • vừa cập nhật ${minsAgo} phút trước).</p>
+                    <h4>${escHtml(t('callout_overloaded_title'))}</h4>
+                    <p>${t('callout_overloaded_desc', { eta: restaurant.eta_minutes, active: activeOrders, mins: minsAgo })}</p>
                   </div>
                 </div>
                 ${
@@ -624,10 +629,10 @@
                     ? `
                   <div class="callout-alt-box">
                     <div>
-                      <small>Gợi ý quán đang vắng</small>
-                      <strong>${escHtml(alt.name)} • Chờ ~${alt.eta_minutes}p</strong>
+                      <small>${escHtml(t('callout_alt_kicker'))}</small>
+                      <strong>${escHtml(alt.name)} • ${escHtml(t('callout_alt_eta', { eta: alt.eta_minutes }))}</strong>
                     </div>
-                    <button type="button" class="btn-alt-go" id="btnInlineSwitchAlt" title="Chuyển sang quán đang vắng">→</button>
+                    <button type="button" class="btn-alt-go" id="btnInlineSwitchAlt" title="${escHtml(t('callout_alt_title'))}">→</button>
                   </div>
                 `
                     : ''
@@ -638,15 +643,15 @@
               <div class="callout-green">
                 <span class="callout-icon">🕒</span>
                 <div>
-                  <h4>Đang vắng • Chờ khoảng ${restaurant.eta_minutes} phút</h4>
-                  <p>Nguồn: ${escHtml(restaurant.data_source || 'Đơn hàng thực tế HUST')} • <strong>${activeOrders} đơn đang chờ</strong> • Cập nhật ${minsAgo}p trước.</p>
+                  <h4>${escHtml(t('callout_green_title', { eta: restaurant.eta_minutes }))}</h4>
+                  <p>${t('callout_green_desc', { source: escHtml(trSource(restaurant.data_source || '')), active: activeOrders, mins: minsAgo })}</p>
                 </div>
               </div>
             `
             }
 
             <div class="portion-tag" style="margin-top:10px; font-size:13px;">
-              🍱 Định lượng phần ăn: <strong>${escHtml(restaurant.portion_note || 'Suất đầy đặn chuẩn sinh viên HUST')}</strong>
+              🍱 ${escHtml(t('portion_prefix'))} <strong>${escHtml(trPortion(restaurant.portion_note || t('combo_default'), restaurant.category))}</strong>
             </div>
 
             <div class="detail-map-strip">
@@ -655,10 +660,10 @@
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn-outline btn-sm" id="btnToggleEmbedMap">
-                  🗺️ ${state.showEmbeddedGmap ? 'Ẩn bản đồ' : 'Xem vị trí trên Google Maps'}
+                  ${state.showEmbeddedGmap ? escHtml(t('btn_hide_map')) : escHtml(t('btn_show_map'))}
                 </button>
                 <a href="${escHtml(restaurant.google_maps_url)}" target="_blank" rel="noopener noreferrer" class="btn-outline btn-sm" style="text-decoration:none;">
-                  🧭 Chỉ đường (${restaurant.distance_meters}m)
+                  ${escHtml(t('btn_directions', { dist: restaurant.distance_meters }))}
                 </a>
               </div>
             </div>
@@ -675,15 +680,15 @@
             <div class="menu-header-row">
               <div>
                 <h2 class="section-title" style="font-size:21px;">
-                  ${state.isPeakModeActive ? 'Combo giờ cao điểm' : 'Menu đầy đủ'}
+                  ${state.isPeakModeActive ? escHtml(t('menu_peak_title')) : escHtml(t('menu_full_title'))}
                 </h2>
                 <p class="section-sub">
-                  ${state.isPeakModeActive ? 'Chỉ món ra nhanh &lt;5 phút' : 'Toàn bộ thực đơn của quán'}
+                  ${state.isPeakModeActive ? escHtml(t('menu_peak_sub')) : escHtml(t('menu_full_sub'))}
                 </p>
               </div>
               <div class="menu-mode-toggle">
-                <button type="button" class="mode-btn ${state.isPeakModeActive ? 'active' : ''}" id="btnModePeak">🔥 Cao điểm</button>
-                <button type="button" class="mode-btn ${!state.isPeakModeActive ? 'active' : ''}" id="btnModeFull">🍽️ Đầy đủ</button>
+                <button type="button" class="mode-btn ${state.isPeakModeActive ? 'active' : ''}" id="btnModePeak">${escHtml(t('mode_peak_btn'))}</button>
+                <button type="button" class="mode-btn ${!state.isPeakModeActive ? 'active' : ''}" id="btnModeFull">${escHtml(t('mode_full_btn'))}</button>
               </div>
             </div>
 
@@ -694,16 +699,16 @@
                 <div class="dish-card" data-dish-id="${escHtml(dish.id)}">
                   <div class="dish-thumb-wrap">
                     <img src="${escHtml(dish.image_url)}" alt="${escHtml(dish.dish_name)}" onerror="this.src='${FALLBACK_FOOD_SVG}'">
-                    ${dish.is_best_seller ? '<span class="dish-best-tag">★ BEST-SELLER</span>' : ''}
+                    ${dish.is_best_seller ? `<span class="dish-best-tag">${escHtml(t('bestseller_tag'))}</span>` : ''}
                   </div>
                   <div class="dish-card-info">
                     <div class="dish-title">${escHtml(dish.dish_name)}</div>
                     <div class="dish-desc">${escHtml(dish.combo_includes || dish.description)}</div>
-                    <div class="dish-prep ${dish.prep_minutes >= 10 ? 'slow' : ''}">Ra món ~${dish.prep_minutes} phút</div>
+                    <div class="dish-prep ${dish.prep_minutes >= 10 ? 'slow' : ''}">${escHtml(t('prep_mins_label', { m: dish.prep_minutes }))}</div>
                     <div class="dish-price">${formatVND(dish.price)}</div>
                     <div class="dish-card-actions">
-                      <button type="button" class="btn-add-cart" data-add-id="${escHtml(dish.id)}">+ Thêm vào giỏ</button>
-                      <button type="button" class="btn-preorder-now" data-order-id="${escHtml(dish.id)}">Đặt trước</button>
+                      <button type="button" class="btn-add-cart" data-add-id="${escHtml(dish.id)}">${escHtml(t('btn_add_cart'))}</button>
+                      <button type="button" class="btn-preorder-now" data-order-id="${escHtml(dish.id)}">${escHtml(t('btn_preorder_now'))}</button>
                     </div>
                   </div>
                 </div>
@@ -712,13 +717,13 @@
                 .join('')}
             </div>
 
-            <p class="peak-mode-note">Chế độ cao điểm tự bật trong khung 11:30 - 13:00. Bạn có thể chuyển thủ công để demo.</p>
+            <p class="peak-mode-note">${escHtml(t('peak_note'))}</p>
 
             ${
               addonMenus.length
                 ? `
               <div class="addon-strip">
-                <div style="font-weight:700; font-size:13.5px; color:#9A3412;">🥤 Gọi thêm nhanh (Trà đá / Canh / Cơm thêm):</div>
+                <div style="font-weight:700; font-size:13.5px; color:#9A3412;">${escHtml(t('addon_title'))}</div>
                 <div class="addon-chips-row">
                   ${addonMenus
                     .map(
@@ -766,11 +771,11 @@
     return `
       <div class="sidebar-card-head">
         <span>🛍️</span>
-        <span>Giỏ của bạn</span>
+        <span>${escHtml(t('cart_title'))}</span>
       </div>
       ${
         state.cart.length === 0
-          ? `<p class="cart-empty-msg">Chưa có món nào. Chọn món bên trái nhé.</p>`
+          ? `<p class="cart-empty-msg">${escHtml(t('cart_empty'))}</p>`
           : `
         <div class="cart-items-list">
           ${state.cart
@@ -792,11 +797,11 @@
             .join('')}
         </div>
         <div class="cart-total-row">
-          <span>Tổng cộng</span>
+          <span>${escHtml(t('cart_total'))}</span>
           <span>${formatVND(total)}</span>
         </div>
         <button type="button" class="btn-gradient-primary" id="btnProceedCartPreorder">
-          Đặt trước ngay →
+          ${escHtml(t('cart_proceed'))}
         </button>
       `
       }
@@ -808,7 +813,7 @@
 
     document.getElementById('btnInlineSwitchAlt')?.addEventListener('click', () => {
       if (alt) {
-        showToast('Đã chuyển sang quán đang vắng');
+        showToast(t('toast_switched_alt'));
         navigate(`/restaurants/${encodeURIComponent(alt.id)}`);
       }
     });
@@ -818,7 +823,7 @@
       const box = document.getElementById('gmapsEmbedBox');
       const btn = document.getElementById('btnToggleEmbedMap');
       box?.classList.toggle('hidden', !state.showEmbeddedGmap);
-      if (btn) btn.textContent = state.showEmbeddedGmap ? '🗺️ Ẩn bản đồ' : '🗺️ Xem vị trí trên Google Maps';
+      if (btn) btn.textContent = state.showEmbeddedGmap ? t('btn_hide_map') : t('btn_show_map');
     });
 
     document.getElementById('btnModePeak')?.addEventListener('click', () => {
@@ -850,7 +855,7 @@
       btn.addEventListener('click', () => {
         const dish = menus.find((m) => m.id === btn.getAttribute('data-add-id'));
         addDishToCart(dish);
-        showToast(`Đã thêm “${dish?.dish_name}” vào giỏ`);
+        showToast(t('toast_added_cart', { name: dish?.dish_name || '' }));
       });
     });
 
@@ -868,7 +873,7 @@
       btn.addEventListener('click', () => {
         const dish = menus.find((m) => m.id === btn.getAttribute('data-addon-id'));
         addDishToCart(dish);
-        showToast(`Đã thêm món kèm “${dish?.dish_name}” vào giỏ`);
+        showToast(t('toast_added_addon', { name: dish?.dish_name || '' }));
       });
     });
 
@@ -882,103 +887,107 @@
     return `
       <div class="reviews-head-row">
         <div>
-          <h2 class="section-title" style="font-size:20px;">Đánh giá thực tế từ sinh viên HUST (${reviews.length})</h2>
-          <p class="section-sub">Điểm vệ sinh &amp; trải nghiệm: ★ ${restaurant.hygiene_score} • Có thể tạo, sửa, xóa đánh giá trực tiếp vào CSDL</p>
+          <h2 class="section-title" style="font-size:20px;">${escHtml(t('rev_heading', { count: reviews.length }))}</h2>
+          <p class="section-sub">${escHtml(t('rev_sub', { score: restaurant.hygiene_score }))}</p>
         </div>
         <button type="button" class="btn-outline btn-sm" id="btnToggleCreateReview">
-          ${state.showReviewForm ? '✕ Đóng form' : '✍ Viết đánh giá mới'}
+          ${state.showReviewForm ? escHtml(t('rev_btn_close')) : escHtml(t('rev_btn_open'))}
         </button>
       </div>
 
       <form id="reviewCreateForm" class="review-form-card ${state.showReviewForm ? '' : 'hidden'}">
         <div class="review-form-grid">
           <label class="field-label">
-            <span>Tên sinh viên</span>
-            <input type="text" class="field-input" id="revAuthorName" value="${escHtml(defaultName)}" placeholder="vd: Nguyễn Minh Đức" required>
+            <span>${escHtml(t('rev_author_label'))}</span>
+            <input type="text" class="field-input" id="revAuthorName" value="${escHtml(defaultName)}" placeholder="${escHtml(t('rev_author_ph'))}" required>
           </label>
           <label class="field-label">
-            <span>MSSV (tuỳ chọn)</span>
+            <span>${escHtml(t('rev_mssv_label'))}</span>
             <input type="text" class="field-input" id="revAuthorMssv" value="${escHtml(defaultMssv)}" placeholder="2022xxxx">
           </label>
           <label class="field-label">
-            <span>Thời gian chờ thực tế (phút)</span>
+            <span>${escHtml(t('rev_wait_label'))}</span>
             <input type="number" class="field-input" id="revWaitMins" min="1" max="60" value="${restaurant.eta_minutes}">
           </label>
         </div>
         <div class="review-form-grid" style="grid-template-columns: repeat(2, 1fr);">
           <label class="field-label">
-            <span>Đánh giá chung (1-5 sao)</span>
+            <span>${escHtml(t('rev_rating_label'))}</span>
             <select id="revRating" class="field-input">
-              <option value="5" selected>★★★★★ 5 sao - Rất ngon</option>
-              <option value="4">★★★★☆ 4 sao - Ổn áp</option>
-              <option value="3">★★★☆☆ 3 sao - Bình thường</option>
-              <option value="2">★★☆☆☆ 2 sao - Chưa hài lòng</option>
-              <option value="1">★☆☆☆☆ 1 sao - Kém</option>
+              <option value="5" selected>${escHtml(t('rev_rating_5'))}</option>
+              <option value="4">${escHtml(t('rev_rating_4'))}</option>
+              <option value="3">${escHtml(t('rev_rating_3'))}</option>
+              <option value="2">${escHtml(t('rev_rating_2'))}</option>
+              <option value="1">${escHtml(t('rev_rating_1'))}</option>
             </select>
           </label>
           <label class="field-label">
-            <span>Độ sạch sẽ / Vệ sinh (1-5 sao)</span>
+            <span>${escHtml(t('rev_hygiene_label'))}</span>
             <select id="revHygiene" class="field-input">
-              <option value="5" selected>🛡️ 5/5 - Rất sạch sẽ</option>
-              <option value="4">🛡️ 4/5 - Khá sạch</option>
-              <option value="3">🛡️ 3/5 - Tạm ổn</option>
-              <option value="2">⚠️ 2/5 - Hơi bừa bộn</option>
-              <option value="1">⚠️ 1/5 - Kém vệ sinh</option>
+              <option value="5" selected>${escHtml(t('rev_hyg_5'))}</option>
+              <option value="4">${escHtml(t('rev_hyg_4'))}</option>
+              <option value="3">${escHtml(t('rev_hyg_3'))}</option>
+              <option value="2">${escHtml(t('rev_hyg_2'))}</option>
+              <option value="1">${escHtml(t('rev_hyg_1'))}</option>
             </select>
           </label>
         </div>
         <label class="field-label" style="margin-bottom:10px;">
-          <span>Nhận xét món ăn, suất lượng &amp; tốc độ phục vụ</span>
-          <textarea class="field-input" id="revComment" rows="2" placeholder="vd: Đĩa cơm đầy đặn, lên món đúng 3 phút sau khi đặt trước..." required></textarea>
+          <span>${escHtml(t('rev_comment_label'))}</span>
+          <textarea class="field-input" id="revComment" rows="2" placeholder="${escHtml(t('rev_comment_ph'))}" required></textarea>
         </label>
         <label class="field-label" style="margin-bottom:12px;">
-          <span>Link ảnh thực tế (tuỳ chọn)</span>
+          <span>${escHtml(t('rev_img_label'))}</span>
           <input type="url" class="field-input" id="revImageUrl" value="${escHtml(restaurant.image_url)}" placeholder="https://...">
         </label>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
-          <button type="submit" class="btn-gradient-primary" style="width:auto; padding:10px 20px;">💾 Lưu đánh giá</button>
+          <button type="submit" class="btn-gradient-primary" style="width:auto; padding:10px 20px;">${escHtml(t('rev_save_btn'))}</button>
         </div>
       </form>
 
       <div class="review-list" id="reviewItemsContainer">
         ${
           reviews.length === 0
-            ? `<div class="empty-search-box" style="padding:18px;">Chưa có nhận xét nào cho quán này. Hãy là sinh viên đầu tiên đánh giá nhé!</div>`
+            ? `<div class="empty-search-box" style="padding:18px;">${escHtml(t('rev_empty'))}</div>`
             : reviews
                 .map((rv) => {
                   const isEditing = state.editingReviewId === rv.id;
                   if (isEditing) {
                     return `
                       <form class="review-form-card" data-edit-form="${escHtml(rv.id)}">
-                        <div style="font-weight:700; margin-bottom:8px; font-size:13.5px;">Chỉnh sửa đánh giá của ${escHtml(rv.author_name)}</div>
+                        <div style="font-weight:700; margin-bottom:8px; font-size:13.5px;">${escHtml(t('rev_edit_heading', { name: rv.author_name }))}</div>
                         <div class="review-form-grid">
                           <label class="field-label">
-                            <span>Số sao</span>
+                            <span>${escHtml(t('rev_edit_star'))}</span>
                             <select class="field-input" name="rating">
-                              ${[5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${Math.round(rv.rating) === n ? 'selected' : ''}>${n} sao</option>`).join('')}
+                              ${[5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${Math.round(rv.rating) === n ? 'selected' : ''}>${n} ★</option>`).join('')}
                             </select>
                           </label>
                           <label class="field-label">
-                            <span>Vệ sinh</span>
+                            <span>${escHtml(t('rev_edit_hygiene'))}</span>
                             <select class="field-input" name="hygiene_rating">
                               ${[5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${Math.round(rv.hygiene_rating) === n ? 'selected' : ''}>${n}/5</option>`).join('')}
                             </select>
                           </label>
                           <label class="field-label">
-                            <span>Chờ thực tế (p)</span>
+                            <span>${escHtml(t('rev_edit_wait'))}</span>
                             <input type="number" class="field-input" name="actual_wait_minutes" min="1" max="60" value="${rv.actual_wait_minutes}">
                           </label>
                         </div>
                         <textarea class="field-input" name="comment" rows="2" required style="margin-bottom:8px;">${escHtml(rv.comment)}</textarea>
-                        <input type="url" class="field-input" name="image_url" value="${escHtml(rv.image_url || '')}" placeholder="URL ảnh món ăn" style="margin-bottom:10px;">
+                        <input type="url" class="field-input" name="image_url" value="${escHtml(rv.image_url || '')}" placeholder="https://..." style="margin-bottom:10px;">
                         <div class="review-actions-row">
-                          <button type="button" class="btn-xs" data-cancel-edit="${escHtml(rv.id)}">Hủy</button>
-                          <button type="submit" class="btn-xs" style="background:#EA580C; color:#fff; border-color:#EA580C;">Lưu thay đổi</button>
+                          <button type="button" class="btn-xs" data-cancel-edit="${escHtml(rv.id)}">${escHtml(t('rev_cancel'))}</button>
+                          <button type="submit" class="btn-xs" style="background:#EA580C; color:#fff; border-color:#EA580C;">${escHtml(t('rev_save_changes'))}</button>
                         </div>
                       </form>
                     `;
                   }
-                  const timeLabel = rv.minutes_ago <= 1 ? 'Vừa xong' : rv.minutes_ago < 60 ? `${rv.minutes_ago} phút trước` : `${Math.round(rv.minutes_ago / 60)} giờ trước`;
+                  const timeLabel = rv.minutes_ago <= 1
+                    ? t('rev_just_now')
+                    : rv.minutes_ago < 60
+                      ? t('rev_mins_ago', { m: rv.minutes_ago })
+                      : t('rev_hours_ago', { h: Math.round(rv.minutes_ago / 60) });
                   return `
                     <article class="review-item-card" data-review-id="${escHtml(rv.id)}">
                       <div class="review-item-top">
@@ -987,20 +996,20 @@
                           <div>
                             <strong style="font-size:13.5px;">${escHtml(rv.author_name)}</strong>
                             ${rv.author_mssv ? `<span style="font-size:11.5px; color:#6B7280; margin-left:6px;">MSSV ${escHtml(rv.author_mssv)}</span>` : ''}
-                            <div style="font-size:11.5px; color:#6B7280;">🕒 ${timeLabel}</div>
+                            <div style="font-size:11.5px; color:#6B7280;">🕒 ${escHtml(timeLabel)}</div>
                           </div>
                         </div>
                         <div class="review-badges">
                           <span class="rev-badge star">★ ${rv.rating}/5</span>
-                          <span class="rev-badge">🛡️ VS ${rv.hygiene_rating}/5</span>
-                          <span class="rev-badge" style="background:#EFF6FF; color:#1D4ED8;">⏱ Chờ ${rv.actual_wait_minutes}p</span>
+                          <span class="rev-badge">🛡️ ${rv.hygiene_rating}/5</span>
+                          <span class="rev-badge" style="background:#EFF6FF; color:#1D4ED8;">${escHtml(t('rev_wait_badge', { m: rv.actual_wait_minutes }))}</span>
                         </div>
                       </div>
                       <p class="review-comment-text">${escHtml(rv.comment)}</p>
-                      ${rv.image_url ? `<img src="${escHtml(rv.image_url)}" alt="Ảnh món" class="review-photo-thumb" onerror="this.style.display='none'">` : ''}
+                      ${rv.image_url ? `<img src="${escHtml(rv.image_url)}" alt="Photo" class="review-photo-thumb" onerror="this.style.display='none'">` : ''}
                       <div class="review-actions-row">
-                        <button type="button" class="btn-xs" data-edit-rev="${escHtml(rv.id)}">✏️ Sửa</button>
-                        <button type="button" class="btn-xs danger" data-del-rev="${escHtml(rv.id)}">🗑️ Xóa</button>
+                        <button type="button" class="btn-xs" data-edit-rev="${escHtml(rv.id)}">${escHtml(t('rev_btn_edit'))}</button>
+                        <button type="button" class="btn-xs danger" data-del-rev="${escHtml(rv.id)}">${escHtml(t('rev_btn_delete'))}</button>
                       </div>
                     </article>
                   `;
@@ -1045,7 +1054,7 @@
         state.showReviewForm = false;
         const nextRest = res.data.restaurant || restaurant;
         refreshReviewsSection(nextRest);
-        showToast('✓ Đã lưu đánh giá của bạn vào CSDL!');
+        showToast(t('toast_rev_saved'));
       } catch (err) {
         showToast(err.message);
       }
@@ -1082,7 +1091,7 @@
           if (idx !== -1) state.reviewsList[idx] = res.data.review;
           state.editingReviewId = null;
           refreshReviewsSection(res.data.restaurant || restaurant);
-          showToast('✓ Đã cập nhật đánh giá!');
+          showToast(t('toast_rev_updated'));
         } catch (err) {
           showToast(err.message);
         }
@@ -1096,7 +1105,7 @@
           const res = await window.API.deleteReview(revId);
           state.reviewsList = state.reviewsList.filter((x) => x.id !== revId);
           refreshReviewsSection(res.data.restaurant || restaurant);
-          showToast('🗑️ Đã xóa đánh giá khỏi CSDL');
+          showToast(t('toast_rev_deleted'));
         } catch (err) {
           showToast(err.message);
         }
@@ -1148,7 +1157,7 @@
   // =========================================================================
   async function renderPreorderScreen(restaurantId) {
     updateStepperUI(3);
-    DOM.root.innerHTML = `<div class="loading-shell">Đang chuẩn bị đơn đặt trước...</div>`;
+    DOM.root.innerHTML = `<div class="loading-shell">${escHtml(t('loading_preorder'))}</div>`;
 
     try {
       const res = await window.API.getRestaurantDetail(restaurantId);
@@ -1168,12 +1177,18 @@
         const discount = canUsePoints && state.usePoints ? Math.min(5000, rawPrice) : 0;
         const totalPrice = Math.max(0, rawPrice - discount);
         const arriveAt = formatClockPlusMinutes(state.arrivalMinutes);
-        const quickNotes = ['Không hành', 'Không mỡ', 'Ít cay', 'Nhiều sốt', 'Thêm trà đá'];
+        const quickNotes = [
+          t('qnote_no_onion'),
+          t('qnote_no_fat'),
+          t('qnote_less_spicy'),
+          t('qnote_more_sauce'),
+          t('qnote_ice_tea')
+        ];
 
         DOM.root.innerHTML = `
-          <button type="button" class="btn-back" id="btnPreorderBack">← Quay lại</button>
-          <span class="eyebrow-tag">Đặt món trước, đến là ăn</span>
-          <h1 class="page-title-lg">Xác nhận đặt trước</h1>
+          <button type="button" class="btn-back" id="btnPreorderBack">${escHtml(t('btn_back'))}</button>
+          <span class="eyebrow-tag">${escHtml(t('pre_eyebrow'))}</span>
+          <h1 class="page-title-lg">${escHtml(t('pre_title'))}</h1>
 
           <div class="two-col-layout">
             <div class="preorder-stack">
@@ -1208,25 +1223,25 @@
                   )
                   .join('')}
 
-                <button type="button" class="btn-link-orange" id="btnAddMoreDish">+ Thêm món khác</button>
+                <button type="button" class="btn-link-orange" id="btnAddMoreDish">${escHtml(t('pre_add_more'))}</button>
               </div>
 
               <!-- Card 2: Bao lâu nữa bạn tới quán? -->
               <div class="form-card">
-                <div class="form-section-title">Bao lâu nữa bạn tới quán?</div>
-                <div class="form-section-sub">Quán sẽ căn giờ nấu để món vừa xong khi bạn tới.</div>
+                <div class="form-section-title">${escHtml(t('pre_arrival_title'))}</div>
+                <div class="form-section-sub">${escHtml(t('pre_arrival_sub'))}</div>
 
                 <div class="arrival-options">
                   ${[
-                    { mins: 5, icon: '🏃', label: '5 phút nữa em tới' },
-                    { mins: 10, icon: '🚶', label: '10 phút nữa tới' },
-                    { mins: 15, icon: '🕒', label: '15 phút nữa tới' }
+                    { mins: 5, icon: '🏃', label: t('pre_arr_5') },
+                    { mins: 10, icon: '🚶', label: t('pre_arr_10') },
+                    { mins: 15, icon: '🕒', label: t('pre_arr_15') }
                   ]
                     .map(
                       (opt) => `
                     <button type="button" class="arrival-btn ${state.arrivalMinutes === opt.mins ? 'active' : ''}" data-arrival="${opt.mins}">
                       <span>${opt.icon}</span>
-                      <span>${opt.label}</span>
+                      <span>${escHtml(opt.label)}</span>
                     </button>
                   `
                     )
@@ -1234,8 +1249,8 @@
                 </div>
 
                 <div class="slider-meta-row">
-                  <span>Tùy chỉnh: <strong id="sliderMinsText">${state.arrivalMinutes} phút</strong></span>
-                  <span style="color:#6B7280;">Tới quán lúc <strong id="sliderClockText" style="color:#111827;">${arriveAt}</strong></span>
+                  <span>${escHtml(t('pre_custom'))} <strong id="sliderMinsText">${escHtml(t('pre_mins_unit', { m: state.arrivalMinutes }))}</strong></span>
+                  <span style="color:#6B7280;">${escHtml(t('pre_arrive_at'))} <strong id="sliderClockText" style="color:#111827;">${arriveAt}</strong></span>
                 </div>
                 <input type="range" class="arrival-range" id="arrivalRangeInput" min="3" max="30" value="${state.arrivalMinutes}">
                 <div class="slider-ticks"><span>3p</span><span>30p</span></div>
@@ -1243,15 +1258,15 @@
 
               <!-- Card 3: Thanh toán & Ghi chú -->
               <div class="form-card">
-                <div class="form-section-title" style="margin-bottom:10px;">Thanh toán (mặc định Trả tại quán cho gọn)</div>
+                <div class="form-section-title" style="margin-bottom:10px;">${escHtml(t('pre_pay_title'))}</div>
                 <div class="payment-options">
                   <button type="button" class="payment-btn ${state.paymentMethod === 'cash' ? 'active' : ''}" data-pay="cash">
-                    <strong>✓ Trả tại quán (Khuyên dùng)</strong>
-                    <span>Tiền mặt / QR khi nhận món</span>
+                    <strong>${escHtml(t('pre_pay_cash_title'))}</strong>
+                    <span>${escHtml(t('pre_pay_cash_sub'))}</span>
                   </button>
                   <button type="button" class="payment-btn ${state.paymentMethod === 'momo' ? 'active' : ''}" data-pay="momo">
-                    <strong>Ví MoMo QR</strong>
-                    <span>Lưu biên lai điện tử</span>
+                    <strong>${escHtml(t('pre_pay_momo_title'))}</strong>
+                    <span>${escHtml(t('pre_pay_momo_sub'))}</span>
                   </button>
                 </div>
 
@@ -1260,31 +1275,31 @@
                     canUsePoints
                       ? `
                     <div>
-                      <strong>⭐ Điểm sinh viên: ${state.currentUser.points} điểm</strong>
-                      <div style="font-size:12px; color:#92400E;">Đổi 50 điểm để giảm ngay 5.000đ</div>
+                      <strong>${escHtml(t('pre_points_title', { pts: state.currentUser.points }))}</strong>
+                      <div style="font-size:12px; color:#92400E;">${escHtml(t('pre_points_sub'))}</div>
                     </div>
                     <label style="display:flex; align-items:center; gap:6px; font-weight:700; cursor:pointer;">
                       <input type="checkbox" id="chkUseLoyaltyPoints" ${state.usePoints ? 'checked' : ''}>
-                      <span>Giảm 5.000đ</span>
+                      <span>${escHtml(t('pre_points_check'))}</span>
                     </label>
                   `
                       : `
                     <div>
-                      <strong>⭐ Tích điểm SV (+10 điểm/đơn)</strong>
-                      <div style="font-size:12px; color:#92400E;">${state.currentUser ? `Bạn đang có ${state.currentUser.points || 0}/50 điểm để giảm 5.000đ.` : 'Đăng nhập nhanh 1 chạm để tích & đổi voucher giảm 5.000đ.'}</div>
+                      <strong>${escHtml(t('pre_points_acc_title'))}</strong>
+                      <div style="font-size:12px; color:#92400E;">${state.currentUser ? escHtml(t('pre_points_has', { pts: state.currentUser.points || 0 })) : escHtml(t('pre_points_guest'))}</div>
                     </div>
-                    ${!state.currentUser ? '<button type="button" class="btn-xs" id="btnPreorderQuickAuth">Đăng nhập nhanh</button>' : ''}
+                    ${!state.currentUser ? `<button type="button" class="btn-xs" id="btnPreorderQuickAuth">${escHtml(t('pre_quick_auth'))}</button>` : ''}
                   `
                   }
                 </div>
 
-                <div class="form-section-title" style="font-size:14px; margin-bottom:8px;">Ghi chú cho quán</div>
-                <input type="text" class="note-input" id="preorderNoteInput" value="${escHtml(state.customerNote)}" placeholder="Vd: ít cay, không hành...">
+                <div class="form-section-title" style="font-size:14px; margin-bottom:8px;">${escHtml(t('pre_note_title'))}</div>
+                <input type="text" class="note-input" id="preorderNoteInput" value="${escHtml(state.customerNote)}" placeholder="${escHtml(t('pre_note_ph'))}">
                 <div class="note-chips">
                   ${quickNotes
                     .map(
                       (n) => `
-                    <button type="button" class="note-chip ${state.customerNote.includes(n) ? 'active' : ''}" data-note="${n}">${n}</button>
+                    <button type="button" class="note-chip ${state.customerNote.includes(n) ? 'active' : ''}" data-note="${escHtml(n)}">${escHtml(n)}</button>
                   `
                     )
                     .join('')}
@@ -1294,32 +1309,32 @@
 
             <!-- Right Sticky Order Summary -->
             <aside class="sidebar-card">
-              <div class="sidebar-card-head">Tóm tắt đơn</div>
+              <div class="sidebar-card-head">${escHtml(t('pre_summary_head'))}</div>
               <div class="summary-rows">
                 <div class="summary-row">
-                  <span>Tạm tính (${totalItems} món)</span>
+                  <span>${escHtml(t('pre_subtotal', { n: totalItems }))}</span>
                   <strong>${formatVND(rawPrice)}</strong>
                 </div>
                 ${
                   discount > 0
-                    ? `<div class="summary-row" style="color:#059669;"><span>Ưu đãi 50 điểm SV</span><strong>−${formatVND(discount)}</strong></div>`
+                    ? `<div class="summary-row" style="color:#059669;"><span>${escHtml(t('pre_voucher_row'))}</span><strong>−${formatVND(discount)}</strong></div>`
                     : ''
                 }
                 <div class="summary-row free">
-                  <span>Phí đặt trước</span>
-                  <strong>Miễn phí cho SV</strong>
+                  <span>${escHtml(t('pre_fee_label'))}</span>
+                  <strong>${escHtml(t('pre_fee_free'))}</strong>
                 </div>
                 <div class="summary-row">
-                  <span>Tới quán</span>
-                  <strong id="summaryArrivalLabel">${state.arrivalMinutes} phút (${arriveAt})</strong>
+                  <span>${escHtml(t('pre_arrival_summary'))}</span>
+                  <strong id="summaryArrivalLabel">${escHtml(t('pre_arrival_val', { m: state.arrivalMinutes, clock: arriveAt }))}</strong>
                 </div>
               </div>
               <div class="summary-divider">
-                <span>Tổng cộng</span>
+                <span>${escHtml(t('cart_total'))}</span>
                 <span>${formatVND(totalPrice)}</span>
               </div>
               <button type="button" class="btn-gradient-primary" id="btnSubmitOrder">
-                🚀 Chốt đơn • Đặt ngay
+                ${escHtml(t('pre_submit_btn'))}
               </button>
             </aside>
           </div>
@@ -1376,9 +1391,9 @@
       const clockEl = document.getElementById('sliderClockText');
       const sumEl = document.getElementById('summaryArrivalLabel');
       const rangeEl = document.getElementById('arrivalRangeInput');
-      if (minsEl) minsEl.textContent = `${mins} phút`;
+      if (minsEl) minsEl.textContent = t('pre_mins_unit', { m: mins });
       if (clockEl) clockEl.textContent = clock;
-      if (sumEl) sumEl.textContent = `${mins} phút (${clock})`;
+      if (sumEl) sumEl.textContent = t('pre_arrival_val', { m: mins, clock });
       if (rangeEl) rangeEl.value = String(mins);
 
       DOM.root.querySelectorAll('[data-arrival]').forEach((b) => {
@@ -1464,7 +1479,7 @@
   async function submitPreorderPayload(payload, btn = null) {
     if (btn) {
       btn.disabled = true;
-      btn.textContent = 'Đang gửi đơn tới bếp...';
+      btn.textContent = t('pre_submitting');
     }
     try {
       const res = await window.API.createOrder(payload);
@@ -1482,7 +1497,7 @@
       showToast(err.message);
       if (btn) {
         btn.disabled = false;
-        btn.textContent = '🚀 Chốt đơn • Đặt ngay';
+        btn.textContent = t('pre_submit_btn');
       }
     }
   }
@@ -1528,15 +1543,15 @@
     const arrivalClock = formatClockPlusMinutes(Math.ceil(state.countdownSeconds / 60));
 
     const steps = [
-      { idx: 1, title: '1. Đã nhận đơn', desc: 'Quán đã xác nhận & giữ chỗ' },
-      { idx: 2, title: '2. Đang làm món', desc: 'Bếp căn giờ nấu khớp lúc bạn tới' },
-      { idx: 3, title: '3. Đã sẵn sàng', desc: 'Món nóng hổi đang chờ bạn' }
+      { idx: 1, title: t('trk_s1_title'), desc: t('trk_s1_desc') },
+      { idx: 2, title: t('trk_s2_title'), desc: t('trk_s2_desc') },
+      { idx: 3, title: t('trk_s3_title'), desc: t('trk_s3_desc') }
     ];
 
     const gmapUrl = `https://www.google.com/maps/dir/?api=1&origin=21.0046,105.8431&destination=${order.restaurant_lat || 21.0046},${order.restaurant_lng || 105.8431}&travelmode=walking`;
 
     DOM.root.innerHTML = `
-      <button type="button" class="btn-back" id="btnTrackerBack">← Quay lại</button>
+      <button type="button" class="btn-back" id="btnTrackerBack">${escHtml(t('btn_back'))}</button>
 
       <div class="two-col-layout">
         <div class="tracker-card">
@@ -1544,20 +1559,20 @@
             <div class="tracker-hero-top">
               <div>
                 <div class="tracker-kicker">
-                  ${isReady ? '🎉 Món đã sẵn sàng!' : '✓ Cảm ơn bạn đã đặt trước!'}
+                  ${isReady ? escHtml(t('trk_ready_kicker')) : escHtml(t('trk_wait_kicker'))}
                 </div>
                 <h1 class="tracker-headline">
-                  ${isReady ? 'Đến quán nhận món thôi' : 'Đơn đã gửi tới quán'}
+                  ${isReady ? escHtml(t('trk_ready_headline')) : escHtml(t('trk_wait_headline'))}
                 </h1>
               </div>
               <div class="pickup-code-badge">
-                <small>MÃ NHẬN MÓN</small>
+                <small>${escHtml(t('trk_pickup_label'))}</small>
                 <strong>${escHtml(order.order_code)}</strong>
               </div>
             </div>
 
             <div class="countdown-block">
-              <span>${isReady ? 'Đưa mã cho quán khi tới' : 'Món sẵn sàng sau'}</span>
+              <span>${isReady ? escHtml(t('trk_countdown_ready')) : escHtml(t('trk_countdown_wait'))}</span>
               <div class="countdown-digits" id="trackerCountdownDigits">
                 ${formatCountdown(state.countdownSeconds)}
               </div>
@@ -1599,7 +1614,7 @@
               <div>
                 <div style="font-weight:700; font-size:15px;">${escHtml(order.restaurant_name)}</div>
                 <div style="font-size:12.5px; color:#6B7280;">${escHtml(order.restaurant_address)}</div>
-                <a href="${escHtml(gmapUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:12px; color:#EA580C; font-weight:600; text-decoration:none;">📍 Chỉ đường Google Maps →</a>
+                <a href="${escHtml(gmapUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:12px; color:#EA580C; font-weight:600; text-decoration:none;">${escHtml(t('trk_dir_gmaps'))}</a>
               </div>
             </div>
 
@@ -1618,27 +1633,27 @@
 
             <div class="summary-rows">
               <div class="summary-row">
-                <span>Hẹn tới quán</span>
-                <strong>${arrivalClock} (${order.arrival_minutes} phút)</strong>
+                <span>${escHtml(t('trk_arriving'))}</span>
+                <strong>${arrivalClock} (${escHtml(t('pre_mins_unit', { m: order.arrival_minutes }))})</strong>
               </div>
               <div class="summary-row">
-                <span>Thanh toán</span>
+                <span>${escHtml(t('trk_pay_label'))}</span>
                 <strong>
-                  ${order.payment_method === 'momo' ? 'Ví MoMo QR' : 'Trả tại quán'}
-                  ${order.payment_status === 'paid' ? '<span class="pay-paid-pill">✓ Đã thanh toán</span>' : ''}
+                  ${order.payment_method === 'momo' ? escHtml(t('pre_pay_momo_title')) : escHtml(t('pre_pay_cash_title'))}
+                  ${order.payment_status === 'paid' ? `<span class="pay-paid-pill">${escHtml(t('trk_paid_badge'))}</span>` : ''}
                 </strong>
               </div>
               ${
                 order.voucher_discount > 0
-                  ? `<div class="summary-row" style="color:#059669;"><span>Điểm SV HUST</span><strong>−${formatVND(order.voucher_discount)}</strong></div>`
+                  ? `<div class="summary-row" style="color:#059669;"><span>${escHtml(t('pre_voucher_row'))}</span><strong>−${formatVND(order.voucher_discount)}</strong></div>`
                   : ''
               }
               ${
                 order.receipt_code
                   ? `
                 <div class="momo-receipt-box">
-                  <div><strong>🧾 Biên lai điện tử MoMo: ${escHtml(order.receipt_code)}</strong></div>
-                  <div style="font-size:11.5px; margin-top:2px;">Xác nhận lúc: ${order.paid_at ? new Date(order.paid_at).toLocaleTimeString('vi-VN') : 'Vừa xong'}</div>
+                  <div><strong>${escHtml(t('trk_receipt_title', { code: order.receipt_code }))}</strong></div>
+                  <div style="font-size:11.5px; margin-top:2px;">${escHtml(t('trk_receipt_time', { time: order.paid_at ? new Date(order.paid_at).toLocaleTimeString() : '—' }))}</div>
                 </div>
               `
                   : ''
@@ -1647,7 +1662,7 @@
                 order.customer_note
                   ? `
                 <div class="summary-row">
-                  <span>Ghi chú</span>
+                  <span>${escHtml(t('trk_note_label'))}</span>
                   <strong>${escHtml(order.customer_note)}</strong>
                 </div>
               `
@@ -1656,14 +1671,14 @@
             </div>
 
             <div class="summary-divider" style="margin-bottom:0;">
-              <span>Tổng cộng</span>
+              <span>${escHtml(t('cart_total'))}</span>
               <span>${formatVND(order.total_price)}</span>
             </div>
           </div>
 
-          <button type="button" class="btn-dark" id="btnTrackerHome">🏠 Về trang chủ</button>
-          <button type="button" class="btn-outline" id="btnTrackerFastForward">⚡ Tua nhanh (demo)</button>
-          <button type="button" class="btn-outline" id="btnOpenOrdersFromTracker">🧾 Xem tất cả đơn trong CSDL</button>
+          <button type="button" class="btn-dark" id="btnTrackerHome">${escHtml(t('trk_btn_home'))}</button>
+          <button type="button" class="btn-outline" id="btnTrackerFastForward">${escHtml(t('trk_btn_fast'))}</button>
+          <button type="button" class="btn-outline" id="btnOpenOrdersFromTracker">${escHtml(t('trk_btn_all_orders'))}</button>
         </aside>
       </div>
     `;
@@ -1731,9 +1746,9 @@
       state.countdownSeconds = 0;
       clearInterval(state.countdownTimer);
       drawTrackerUI();
-      showToast('Món đã sẵn sàng! Mời bạn nhận món.');
+      showToast(t('toast_ready_done'));
     } else {
-      showToast('Đơn đã hoàn tất — chúc bạn ăn ngon!');
+      showToast(t('toast_already_done'));
     }
   }
 
@@ -1780,15 +1795,15 @@
         img.onerror = () => {
           img.src = FALLBACK_FOOD_SVG;
         };
-        document.getElementById('rouletteEtaPill').textContent = `● Đang vắng • Chờ ~${r.eta_minutes}p`;
+        document.getElementById('rouletteEtaPill').textContent = `● ${t('status_available', { eta: r.eta_minutes })}`;
         document.getElementById('rouletteEtaPill').className = 'status-overlay-pill ok';
-        document.getElementById('rouletteDishName').textContent = d ? d.dish_name : 'Combo trưa';
-        document.getElementById('rouletteDishPrep').textContent = `Ra món ~${d ? d.prep_minutes : 3} phút • Cách ${r.distance_meters}m (${r.walk_minutes}p đi bộ)`;
+        document.getElementById('rouletteDishName').textContent = d ? d.dish_name : t('combo_default');
+        document.getElementById('rouletteDishPrep').textContent = t('rl_dish_meta', { prep: d ? d.prep_minutes : 3, dist: r.distance_meters, walk: r.walk_minutes });
         document.getElementById('rouletteDishPrice').textContent = d ? formatVND(d.price) : '35.000đ';
         const portionEl = document.getElementById('roulettePortionNote');
-        if (portionEl) portionEl.textContent = `🍱 ${r.portion_note || 'Suất đầy đặn chuẩn sinh viên HUST'}`;
+        if (portionEl) portionEl.textContent = `🍱 ${trPortion(r.portion_note || t('combo_default'), r.category)}`;
         const proofEl = document.getElementById('rouletteProofLine');
-        if (proofEl) proofEl.textContent = `🕒 Cập nhật ${r.eta_updated_minutes_ago ?? 1}p trước • ${r.active_orders_count || 0} đơn đang chờ tại quán`;
+        if (proofEl) proofEl.textContent = t('rl_proof_line', { mins: r.eta_updated_minutes_ago ?? 1, active: r.active_orders_count || 0 });
         document.getElementById('rouletteTrustBadges').innerHTML = renderTrustBadges(r.trust_badges_vi);
       }, 800);
     } catch (err) {
@@ -1802,7 +1817,7 @@
   // MODAL B-POP01: CẢNH BÁO ĐỎ QUÁ TẢI
   // =========================================================================
   function openOverloadModal(restaurant, alt) {
-    document.getElementById('overloadDesc').innerHTML = `${escHtml(restaurant.name)} đang chờ <strong class="text-red">~${restaurant.eta_minutes} phút</strong>. Nguy cơ muộn học!`;
+    document.getElementById('overloadDesc').innerHTML = t('ov_desc_html', { name: escHtml(restaurant.name), eta: restaurant.eta_minutes });
 
     const altCard = document.getElementById('overloadAltCard');
     const btnAvoid = document.getElementById('btnAvoidOverload');
@@ -1816,11 +1831,11 @@
         altImg.src = FALLBACK_FOOD_SVG;
       };
       document.getElementById('overloadAltName').textContent = alt.name;
-      document.getElementById('overloadAltMeta').textContent = `Chờ ~${alt.eta_minutes}p • ${alt.distance_meters}m`;
+      document.getElementById('overloadAltMeta').textContent = t('ov_alt_meta', { eta: alt.eta_minutes, dist: alt.distance_meters });
 
       btnAvoid.onclick = () => {
         DOM.modalOverload.classList.add('hidden');
-        showToast('Đã chuyển sang quán đang vắng');
+        showToast(t('toast_switched_alt'));
         navigate(`/restaurants/${encodeURIComponent(alt.id)}`);
       };
     } else {
@@ -1876,7 +1891,7 @@
 
     const statusEl = document.getElementById('mapSyncStatus');
     if (statusEl) {
-      statusEl.innerHTML = `📍 Đang hiển thị <strong>${filtered.length} quán</strong> quanh Thư viện Tạ Quang Bửu — chọn quán để xem món hoặc mở Google Maps`;
+      statusEl.innerHTML = t('map_status_html', { count: filtered.length });
     }
 
     const listEl = document.getElementById('mapSidebarList');
@@ -1888,12 +1903,12 @@
           <div class="map-list-item" data-map-res="${escHtml(r.id)}">
             <div class="map-list-top">
               <strong>${escHtml(r.name)}</strong>
-              <span class="map-eta-tag ${over ? 'hot' : 'ok'}">${over ? `Quá tải ~${r.eta_minutes}p` : `Vắng ~${r.eta_minutes}p`}</span>
+              <span class="map-eta-tag ${over ? 'hot' : 'ok'}">${over ? escHtml(t('map_item_over', { eta: r.eta_minutes })) : escHtml(t('map_item_ok', { eta: r.eta_minutes }))}</span>
             </div>
-            <div style="font-size:12px; color:#6B7280;">${escHtml(r.address)} • ${r.distance_meters}m (${r.walk_minutes}p đi bộ)</div>
+            <div style="font-size:12px; color:#6B7280;">${escHtml(r.address)} • ${r.distance_meters}m (${escHtml(t('walk_long', { m: r.walk_minutes }))})</div>
             <div class="map-list-actions">
-              <a href="${escHtml(r.google_maps_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">🧭 Chỉ đường Google Maps</a>
-              <span style="color:#111827; font-weight:600;">• Xem món →</span>
+              <a href="${escHtml(r.google_maps_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${escHtml(t('map_item_dir'))}</a>
+              <span style="color:#111827; font-weight:600;">${escHtml(t('map_item_view'))}</span>
             </div>
           </div>
         `;
@@ -1963,7 +1978,7 @@
           <strong>${escHtml(r.name)}</strong><br>
           <span style="font-size:12px; color:#4B5563;">${escHtml(r.address)}</span><br>
           <span style="font-size:12px; font-weight:700; color:${over ? '#DC2626' : '#059669'};">
-            ${over ? `🔴 Quá tải ~${r.eta_minutes}p` : `🟢 Đang vắng ~${r.eta_minutes}p`}
+            ${over ? `🔴 ${escHtml(t('map_item_over', { eta: r.eta_minutes }))}` : `🟢 ${escHtml(t('map_item_ok', { eta: r.eta_minutes }))}`}
           </span><br>
           <div style="margin-top:6px; display:flex; gap:8px;">
             <a href="${escHtml(r.google_maps_url)}" target="_blank" rel="noopener" style="font-size:12px; color:#EA580C; font-weight:700;">Google Maps</a>
@@ -1994,8 +2009,32 @@
         } else if (s === 4 && state.activeOrder) {
           navigate(`/orders/${encodeURIComponent(state.activeOrder.order_id)}`);
         } else {
-          showToast('Hãy hoàn thành bước trước để tiếp tục nhé!');
+          showToast(t('toast_complete_prev_step'));
         }
+      });
+    });
+
+    document.querySelectorAll('[data-lang-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextLang = btn.getAttribute('data-lang-btn');
+        if (!window.I18N || nextLang === window.I18N.getLang()) return;
+        window.I18N.setLang(nextLang);
+        updateStepperUI(state.step);
+        updateAuthNavbarUI();
+        if (!DOM.modalMap?.classList.contains('hidden')) {
+          renderFilteredMapContent(
+            window.HUST_FALLBACK_CENTER || { lat: 21.0046, lng: 105.8431, name: 'HUST' },
+            state.allRestaurants
+          );
+        }
+        if (!DOM.modalOrders?.classList.contains('hidden')) {
+          renderOrdersModalList();
+        }
+        if (!DOM.modalAuth?.classList.contains('hidden') && state.currentUser) {
+          openAuthModal();
+        }
+        handleRoute(getCurrentRoutePath());
+        showToast(t('toast_lang_switched'));
       });
     });
 
@@ -2053,7 +2092,7 @@
       const payload = { ...state.pendingMomoPayload, payment_method: 'momo', payment_status: 'paid' };
       closeMomoQrModal();
       await submitPreorderPayload(payload, e.currentTarget);
-      showToast('✓ Thanh toán MoMo thành công! Đã gửi đơn tới quán.');
+      showToast(t('toast_momo_ok'));
     });
     document.getElementById('btnSwitchCashFromQr')?.addEventListener('click', async () => {
       if (!state.pendingMomoPayload) return;
@@ -2204,7 +2243,7 @@
       DOM.navAuthLabel.textContent = shortName;
     } else {
       DOM.navAuthBtn.classList.remove('logged-in');
-      DOM.navAuthLabel.textContent = 'Đăng nhập';
+      DOM.navAuthLabel.textContent = t('nav_login');
     }
   }
 
@@ -2243,8 +2282,8 @@
       const ptsEl = document.getElementById('profilePointsBadge');
       if (ptsEl) {
         ptsEl.textContent = pts >= 50
-          ? `⭐ ${pts} điểm SV (đủ giảm 5.000đ mỗi đơn)`
-          : `⭐ ${pts}/50 điểm SV (tích thêm ${50 - pts} điểm để giảm 5.000đ)`;
+          ? t('auth_pts_ready', { pts })
+          : t('auth_pts_need', { pts, need: 50 - pts });
       }
       await renderUserOrdersHistory();
     } else {
@@ -2258,23 +2297,24 @@
   async function renderUserOrdersHistory() {
     const listEl = document.getElementById('profileOrdersList');
     if (!listEl || !state.currentUser) return;
-    listEl.innerHTML = '<div style="font-size:12.5px; color:#6B7280;">Đang tải lịch sử đơn...</div>';
+    listEl.innerHTML = `<div style="font-size:12.5px; color:#6B7280;">${escHtml(t('auth_hist_loading'))}</div>`;
     try {
       const res = await window.API.getOrdersByUser(state.currentUser.id);
       const orders = res.data || [];
       if (orders.length === 0) {
-        listEl.innerHTML = '<div style="font-size:12.5px; color:#6B7280;">Bạn chưa có đơn đặt trước nào.</div>';
+        listEl.innerHTML = `<div style="font-size:12.5px; color:#6B7280;">${escHtml(t('auth_hist_empty'))}</div>`;
         return;
       }
+      const stLabel = (st) => t(`ord_st_${st}`) || st;
       listEl.innerHTML = orders
         .map(
           (o) => `
         <div class="profile-order-item" data-hist-order="${escHtml(o.order_id)}">
           <div>
             <strong style="font-size:13.5px;">${escHtml(o.order_code)} • ${escHtml(o.restaurant_name)}</strong>
-            <div style="font-size:12px; color:#6B7280;">${formatVND(o.total_price)} • ${o.status === 'ready' ? 'Đã sẵn sàng' : o.status === 'preparing' ? 'Đang làm món' : 'Đã nhận đơn'}</div>
+            <div style="font-size:12px; color:#6B7280;">${formatVND(o.total_price)} • ${escHtml(stLabel(o.status))}</div>
           </div>
-          <span style="font-size:12px; font-weight:700; color:#EA580C;">Xem →</span>
+          <span style="font-size:12px; font-weight:700; color:#EA580C;">${escHtml(t('auth_hist_view'))}</span>
         </div>
       `
         )
@@ -2303,7 +2343,7 @@
       localStorage.setItem(AUTH_USER_STORAGE, JSON.stringify(state.currentUser));
       updateAuthNavbarUI();
       DOM.modalAuth.classList.add('hidden');
-      showToast(`Chào mừng ${state.currentUser.full_name} quay lại!`);
+      showToast(t('toast_welcome_back', { name: state.currentUser.full_name }));
     } catch (err) {
       if (errBox) {
         errBox.textContent = err.message;
@@ -2326,7 +2366,7 @@
 
     if (password !== confirm) {
       if (errBox) {
-        errBox.textContent = 'Mật khẩu nhập lại chưa khớp';
+        errBox.textContent = t('auth_pw_mismatch');
         errBox.classList.remove('hidden');
       }
       return;
@@ -2344,7 +2384,7 @@
       localStorage.setItem(AUTH_USER_STORAGE, JSON.stringify(state.currentUser));
       updateAuthNavbarUI();
       DOM.modalAuth.classList.add('hidden');
-      showToast(`Đăng ký thành công! Xin chào ${state.currentUser.full_name}`);
+      showToast(t('toast_reg_ok', { name: state.currentUser.full_name }));
     } catch (err) {
       if (errBox) {
         errBox.textContent = err.message;
@@ -2359,7 +2399,7 @@
     localStorage.removeItem(AUTH_USER_STORAGE);
     updateAuthNavbarUI();
     DOM.modalAuth.classList.add('hidden');
-    showToast('Đã đăng xuất tài khoản');
+    showToast(t('toast_logout'));
   }
 
   async function handleSsoHustLogin() {
@@ -2371,7 +2411,7 @@
       localStorage.setItem(AUTH_USER_STORAGE, JSON.stringify(state.currentUser));
       updateAuthNavbarUI();
       DOM.modalAuth.classList.add('hidden');
-      showToast(`✓ Đăng nhập Microsoft HUST (${state.currentUser.full_name}) thành công!`);
+      showToast(t('toast_sso_ok', { name: state.currentUser.full_name }));
       if (getCurrentRoutePath().startsWith('/preorder/')) handleRoute(getCurrentRoutePath());
     } catch (err) {
       if (errBox) {
@@ -2392,7 +2432,7 @@
       localStorage.setItem(AUTH_USER_STORAGE, JSON.stringify(state.currentUser));
       updateAuthNavbarUI();
       DOM.modalAuth.classList.add('hidden');
-      showToast(`✓ Xin chào ${state.currentUser.full_name} (+${state.currentUser.points || 50} điểm SV)`);
+      showToast(t('toast_quick_ok', { name: state.currentUser.full_name, pts: state.currentUser.points || 50 }));
       if (getCurrentRoutePath().startsWith('/preorder/')) handleRoute(getCurrentRoutePath());
     } catch (err) {
       if (errBox) {
@@ -2410,7 +2450,7 @@
   async function renderOrdersModalList() {
     const listEl = document.getElementById('ordersModalList');
     if (!listEl) return;
-    listEl.innerHTML = '<div style="font-size:13px; color:#6B7280; padding:12px;">Đang tải đơn hàng thật từ CSDL...</div>';
+    listEl.innerHTML = `<div style="font-size:13px; color:#6B7280; padding:12px;">${escHtml(t('ord_loading'))}</div>`;
     try {
       const res = await window.API.getOrders({ limit: 50 });
       let orders = res.data || [];
@@ -2421,16 +2461,16 @@
       }
 
       if (orders.length === 0) {
-        listEl.innerHTML = '<div class="empty-search-box">Chưa có đơn hàng nào trong nhóm này.</div>';
+        listEl.innerHTML = `<div class="empty-search-box">${escHtml(t('ord_empty'))}</div>`;
         return;
       }
 
       const statusTextMap = {
-        received: '🕒 Đã nhận đơn',
-        preparing: '🍳 Bếp đang làm',
-        ready: '🎉 Đã sẵn sàng',
-        completed: '✓ Đã hoàn tất',
-        cancelled: '✕ Đã hủy'
+        received: t('ord_st_received'),
+        preparing: t('ord_st_preparing'),
+        ready: t('ord_st_ready'),
+        completed: t('ord_st_completed'),
+        cancelled: t('ord_st_cancelled')
       };
 
       listEl.innerHTML = orders
@@ -2440,32 +2480,37 @@
           <div>
             <div style="font-weight:700; font-size:14px;">
               ${escHtml(o.order_code)} • ${escHtml(o.restaurant_name)}
-              <span class="rev-badge" style="margin-left:6px;">${statusTextMap[o.status] || o.status}</span>
+              <span class="rev-badge" style="margin-left:6px;">${escHtml(statusTextMap[o.status] || o.status)}</span>
             </div>
             <div style="font-size:12.5px; color:#4B5563; margin-top:2px;">
               ${(o.items || []).map((i) => `${i.quantity}× ${escHtml(i.dish_name)}`).join(', ')} • <strong>${formatVND(o.total_price)}</strong>
             </div>
             <div style="font-size:11.5px; color:#6B7280; margin-top:2px;">
-              ${o.payment_method === 'momo' ? 'MoMo' : 'Tiền mặt'} ${o.receipt_code ? `(${escHtml(o.receipt_code)})` : ''} • Hẹn ${o.arrival_minutes}p • ${new Date(o.created_at).toLocaleTimeString('vi-VN')}
+              ${escHtml(t('ord_meta_line', {
+                pay: o.payment_method === 'momo' ? 'MoMo' : t('pre_pay_cash_title'),
+                receipt: o.receipt_code ? `(${o.receipt_code})` : '',
+                mins: o.arrival_minutes,
+                time: new Date(o.created_at).toLocaleTimeString()
+              }))}
             </div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
             ${
               o.status === 'received'
-                ? `<button type="button" class="btn-xs" data-adv-order="${escHtml(o.order_id)}" data-next-st="preparing">🍳 Bếp làm</button>`
+                ? `<button type="button" class="btn-xs" data-adv-order="${escHtml(o.order_id)}" data-next-st="preparing">${escHtml(t('ord_btn_prep'))}</button>`
                 : ''
             }
             ${
               o.status === 'preparing'
-                ? `<button type="button" class="btn-xs" data-adv-order="${escHtml(o.order_id)}" data-next-st="ready">🎉 Xong món</button>`
+                ? `<button type="button" class="btn-xs" data-adv-order="${escHtml(o.order_id)}" data-next-st="ready">${escHtml(t('ord_btn_ready'))}</button>`
                 : ''
             }
             ${
               o.status === 'ready'
-                ? `<button type="button" class="btn-xs" data-adv-order="${escHtml(o.order_id)}" data-next-st="completed">✓ Đã nhận</button>`
+                ? `<button type="button" class="btn-xs" data-adv-order="${escHtml(o.order_id)}" data-next-st="completed">${escHtml(t('ord_btn_complete'))}</button>`
                 : ''
             }
-            <button type="button" class="btn-xs" data-view-real-order="${escHtml(o.order_id)}">Theo dõi →</button>
+            <button type="button" class="btn-xs" data-view-real-order="${escHtml(o.order_id)}">${escHtml(t('ord_btn_track'))}</button>
           </div>
         </div>
       `
@@ -2478,7 +2523,7 @@
           const next = btn.getAttribute('data-next-st');
           try {
             await window.API.updateOrderStatus(oid, next);
-            showToast(`✓ Đã cập nhật đơn ${oid} → ${next}`);
+            showToast(t('toast_ord_updated', { id: oid, status: statusTextMap[next] || next }));
             await renderOrdersModalList();
             if (getCurrentRoutePath() === '/') updateHomeRestaurantSection();
           } catch (err) {
@@ -2505,6 +2550,7 @@
     } catch {
       localStorage.removeItem(AUTH_USER_STORAGE);
     }
+    if (window.I18N) window.I18N.applyStaticTranslations();
     updateAuthNavbarUI();
     bindGlobalEvents();
 

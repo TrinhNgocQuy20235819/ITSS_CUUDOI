@@ -6,7 +6,7 @@
   <title>HUST Lunch Express — Chọn quán 3 phút, đặt trước, đến là ăn</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="/css/style.css" onerror="this.href='css/style.css'">
 </head>
@@ -35,37 +35,41 @@
       <nav class="stepper" id="topStepper" aria-label="Tiến trình đặt bữa">
         <button type="button" class="step-pill active" data-step="1">
           <span class="step-num">1</span>
-          <span class="step-label">Chọn quán</span>
+          <span class="step-label" data-i18n="nav_step_1">Chọn quán</span>
         </button>
         <span class="step-sep">›</span>
         <button type="button" class="step-pill" data-step="2">
           <span class="step-num">2</span>
-          <span class="step-label">Chọn món</span>
+          <span class="step-label" data-i18n="nav_step_2">Chọn món</span>
         </button>
         <span class="step-sep">›</span>
         <button type="button" class="step-pill" data-step="3">
           <span class="step-num">3</span>
-          <span class="step-label">Đặt trước</span>
+          <span class="step-label" data-i18n="nav_step_3">Đặt trước</span>
         </button>
         <span class="step-sep">›</span>
         <button type="button" class="step-pill" data-step="4">
           <span class="step-num">4</span>
-          <span class="step-label">Theo dõi</span>
+          <span class="step-label" data-i18n="nav_step_4">Theo dõi</span>
         </button>
       </nav>
 
       <!-- Right Action Pills -->
       <div class="navbar-actions">
-        <button type="button" class="nav-map-btn" id="btnToggleMapDrawer" title="Xem bản đồ HUST & Google Maps">
+        <div class="lang-switcher" role="group" aria-label="Language / 言語">
+          <button type="button" class="lang-btn active" data-lang-btn="vi" title="Tiếng Việt">VI</button>
+          <button type="button" class="lang-btn" data-lang-btn="ja" title="日本語">JP</button>
+        </div>
+        <button type="button" class="nav-map-btn" id="btnToggleMapDrawer" data-i18n-title="nav_map_title" title="Xem bản đồ HUST & Google Maps">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
             <circle cx="12" cy="10" r="3"/>
           </svg>
-          <span class="hide-xs">Bản đồ</span>
+          <span class="hide-xs" data-i18n="nav_map">Bản đồ</span>
         </button>
-        <button type="button" class="nav-map-btn" id="btnToggleOrdersModal" title="Quản lý đơn hàng thực tế từ CSDL">
+        <button type="button" class="nav-map-btn" id="btnToggleOrdersModal" data-i18n-title="nav_orders_title" title="Quản lý đơn hàng thực tế từ CSDL">
           <span>🧾</span>
-          <span class="hide-xs">Đơn hàng</span>
+          <span class="hide-xs" data-i18n="nav_orders">Đơn hàng</span>
         </button>
         <button type="button" class="active-order-pill hidden" id="navActiveOrderBtn">
           <span class="pulse-dot"></span>
@@ -75,17 +79,17 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
           </svg>
-          <span id="navAuthLabel">Đăng nhập</span>
+          <span id="navAuthLabel" data-i18n="nav_login">Đăng nhập</span>
         </button>
       </div>
     </div>
 
     <!-- Compact Stepper on Mobile -->
     <div class="mobile-stepper container" id="mobileStepper">
-      <button type="button" class="m-step active" data-step="1"><span>1</span> Chọn quán</button>
-      <button type="button" class="m-step" data-step="2"><span>2</span> Chọn món</button>
-      <button type="button" class="m-step" data-step="3"><span>3</span> Đặt trước</button>
-      <button type="button" class="m-step" data-step="4"><span>4</span> Theo dõi</button>
+      <button type="button" class="m-step active" data-step="1"><span>1</span> <em data-i18n="nav_step_1">Chọn quán</em></button>
+      <button type="button" class="m-step" data-step="2"><span>2</span> <em data-i18n="nav_step_2">Chọn món</em></button>
+      <button type="button" class="m-step" data-step="3"><span>3</span> <em data-i18n="nav_step_3">Đặt trước</em></button>
+      <button type="button" class="m-step" data-step="4"><span>4</span> <em data-i18n="nav_step_4">Theo dõi</em></button>
     </div>
   </header>
 
@@ -93,7 +97,7 @@
   <!-- MAIN CONTENT ROOT                                               -->
   <!-- =============================================================== -->
   <main class="container main-content" id="appRoot">
-    <div class="loading-shell">Đang tải dữ liệu quán quanh Bách Khoa...</div>
+    <div class="loading-shell" data-i18n="loading_home">Đang tải dữ liệu quán quanh Bách Khoa...</div>
   </main>
 
   <!-- =============================================================== -->
@@ -112,7 +116,7 @@
             <path d="M6 18h.01"/><path d="M10 14h.01"/><path d="M15 6h.01"/><path d="M18 9h.01"/>
           </svg>
         </div>
-        <p class="spin-subtitle">Đang tìm quán vắng &amp; sạch cho bạn...</p>
+        <p class="spin-subtitle" data-i18n="rl_spin_sub">Đang tìm quán vắng &amp; sạch cho bạn...</p>
         <h3 class="spin-name" id="rouletteSpinName">Bánh mì Hội An</h3>
         <div class="spin-progress-track">
           <div class="spin-progress-bar" id="rouletteSpinBar"></div>
@@ -122,7 +126,7 @@
       <!-- Result State -->
       <div class="roulette-result hidden" id="rouletteResultState">
         <div class="roulette-result-head">
-          <span class="eyebrow-tag">APP CHỌN GIÚP BẠN</span>
+          <span class="eyebrow-tag" data-i18n="rl_eyebrow">APP CHỌN GIÚP BẠN</span>
           <h3 id="rouletteTitle">Cơm rang Bếp Nhà</h3>
         </div>
         <div class="roulette-photo-wrap">
@@ -131,7 +135,7 @@
         </div>
         <div class="roulette-dish-box">
           <div>
-            <div class="bestseller-kicker">★ BEST-SELLER</div>
+            <div class="bestseller-kicker" data-i18n="rl_bestseller">★ BEST-SELLER</div>
             <div class="roulette-dish-name" id="rouletteDishName">Cơm rang tám</div>
             <div class="roulette-dish-prep" id="rouletteDishPrep">Ra món ~4 phút</div>
           </div>
@@ -141,12 +145,12 @@
         <div class="roulette-proof-line" id="rouletteProofLine">🕒 Cập nhật 1 phút trước • 0 đơn đang chờ</div>
         <div class="trust-badges-row" id="rouletteTrustBadges"></div>
         <div class="roulette-actions">
-          <button type="button" class="btn-gradient-primary" id="btnRouletteConfirm">
+          <button type="button" class="btn-gradient-primary" id="btnRouletteConfirm" data-i18n="rl_confirm">
             ⚡ Chốt ngay món Best-seller
           </button>
           <div class="roulette-sub-actions">
-            <button type="button" class="btn-outline" id="btnRouletteReroll">↻ Đổi gợi ý khác</button>
-            <button type="button" class="btn-outline" id="btnRouletteSeeMenu">≡ Xem thêm món</button>
+            <button type="button" class="btn-outline" id="btnRouletteReroll" data-i18n="rl_reroll">↻ Đổi gợi ý khác</button>
+            <button type="button" class="btn-outline" id="btnRouletteSeeMenu" data-i18n="rl_see_menu">≡ Xem thêm món</button>
           </div>
         </div>
       </div>
@@ -160,13 +164,13 @@
     <div class="modal-box overload-modal">
       <button type="button" class="modal-close" id="btnCloseOverload" aria-label="Đóng">✕</button>
       <div class="overload-icon-circle">!</div>
-      <h3 class="overload-title" id="overloadTitle">Quán đang quá tải!</h3>
+      <h3 class="overload-title" id="overloadTitle" data-i18n="ov_title">Quán đang quá tải!</h3>
       <p class="overload-desc" id="overloadDesc">
         Phở bò Thành Long đang chờ <strong class="text-red">~20 phút</strong>. Nguy cơ muộn học!
       </p>
 
       <div class="overload-alt-card" id="overloadAltCard">
-        <div class="alt-kicker">Quán tương tự đang vắng</div>
+        <div class="alt-kicker" data-i18n="ov_alt_kicker">Quán tương tự đang vắng</div>
         <div class="alt-row">
           <img id="overloadAltImg" src="" alt="">
           <div>
@@ -176,10 +180,10 @@
         </div>
       </div>
 
-      <button type="button" class="btn-gradient-primary" id="btnAvoidOverload">
+      <button type="button" class="btn-gradient-primary" id="btnAvoidOverload" data-i18n="ov_btn_avoid">
         ⇄ Né quán đông – Đổi quán vắng
       </button>
-      <button type="button" class="btn-text-muted" id="btnKeepWaiting">
+      <button type="button" class="btn-text-muted" id="btnKeepWaiting" data-i18n="ov_btn_wait">
         Vẫn chấp nhận chờ
       </button>
     </div>
@@ -192,8 +196,8 @@
     <div class="modal-box map-modal">
       <div class="map-modal-header">
         <div>
-          <span class="eyebrow-tag">BẢN ĐỒ THỰC TẾ QUANH ĐHBK HÀ NỘI</span>
-          <h3 id="mapModalTitle">Vị trí các quán ăn quanh Bách Khoa</h3>
+          <span class="eyebrow-tag" data-i18n="map_eyebrow">BẢN ĐỒ THỰC TẾ QUANH ĐHBK HÀ NỘI</span>
+          <h3 id="mapModalTitle" data-i18n="map_title">Vị trí các quán ăn quanh Bách Khoa</h3>
         </div>
         <button type="button" class="modal-close static-close" id="btnCloseMapModal" aria-label="Đóng">✕</button>
       </div>
@@ -203,9 +207,9 @@
           📍 Đang hiển thị vị trí quanh Thư viện Tạ Quang Bửu — bấm vào từng quán để xem món hoặc chỉ đường
         </div>
         <div class="map-sync-buttons">
-          <button type="button" class="cat-pill active" data-map-filter="all">Tất cả</button>
-          <button type="button" class="cat-pill" data-map-filter="available">🟢 Đang vắng</button>
-          <button type="button" class="cat-pill" data-map-filter="overloaded">🔴 Quá tải</button>
+          <button type="button" class="cat-pill active" data-map-filter="all" data-i18n="map_filter_all">Tất cả</button>
+          <button type="button" class="cat-pill" data-map-filter="available" data-i18n="map_filter_avail">🟢 Đang vắng</button>
+          <button type="button" class="cat-pill" data-map-filter="overloaded" data-i18n="map_filter_over">🔴 Quá tải</button>
         </div>
       </div>
 
@@ -226,29 +230,29 @@
       <div class="momo-header">
         <div class="momo-logo-badge">momo</div>
         <div>
-          <h3 id="momoQrTitle">Quét mã QR để thanh toán</h3>
-          <p>Mở ứng dụng Ví MoMo hoặc app ngân hàng hỗ trợ VietQR</p>
+          <h3 id="momoQrTitle" data-i18n="momo_title">Quét mã QR để thanh toán</h3>
+          <p data-i18n="momo_sub">Mở ứng dụng Ví MoMo hoặc app ngân hàng hỗ trợ VietQR</p>
         </div>
       </div>
 
       <div class="momo-amount-card">
         <div class="momo-res-name" id="momoResName">Cơm rang Bếp Nhà</div>
         <div class="momo-amount" id="momoAmountText">45.000đ</div>
-        <div class="momo-expire">Mã QR hết hạn sau <strong id="momoQrCountdown">05:00</strong></div>
+        <div class="momo-expire"><span data-i18n="momo_expire_prefix">Mã QR hết hạn sau</span> <strong id="momoQrCountdown">05:00</strong></div>
       </div>
 
       <div class="momo-qr-frame">
         <div id="momoQrSvgWrap" class="momo-qr-svg-wrap"></div>
         <div class="momo-qr-caption">
-          Nội dung CK: <strong id="momoTransferMemo">HUSTLUNCH</strong>
+          <span data-i18n="momo_memo_prefix">Nội dung CK:</span> <strong id="momoTransferMemo">HUSTLUNCH</strong>
         </div>
       </div>
 
       <div class="momo-actions">
-        <button type="button" class="btn-momo-confirm" id="btnConfirmMomoPaid">
+        <button type="button" class="btn-momo-confirm" id="btnConfirmMomoPaid" data-i18n="momo_confirm_btn">
           ✓ Tôi đã quét mã &amp; thanh toán
         </button>
-        <button type="button" class="btn-outline" id="btnSwitchCashFromQr">
+        <button type="button" class="btn-outline" id="btnSwitchCashFromQr" data-i18n="momo_switch_cash">
           Đổi sang trả tiền mặt tại quán
         </button>
       </div>
@@ -272,28 +276,28 @@
             </svg>
           </span>
           <div>
-            <h3 id="authModalTitle">Tài khoản HUST Lunch</h3>
-            <p>Lưu thông tin MSSV &amp; theo dõi lịch sử đặt món trưa</p>
+            <h3 id="authModalTitle" data-i18n="auth_title">Tài khoản HUST Lunch</h3>
+            <p data-i18n="auth_sub">Lưu thông tin MSSV &amp; theo dõi lịch sử đặt món trưa</p>
           </div>
         </div>
 
         <div class="auth-quick-zone">
           <button type="button" class="btn-sso-hust" id="btnSsoHustLogin">
             <span>🎓</span>
-            <span>Đăng nhập 1 chạm Microsoft HUST (Demo)</span>
+            <span data-i18n="auth_sso_btn">Đăng nhập 1 chạm Microsoft HUST (Demo)</span>
           </button>
 
           <form id="quickAuthForm" class="quick-auth-row">
-            <input type="text" class="field-input" id="quickAuthIdentifier" placeholder="Hoặc nhập nhanh MSSV / SĐT (vd: 20220001)" required>
-            <button type="submit" class="btn-dark btn-quick-go">Vào ngay</button>
+            <input type="text" class="field-input" id="quickAuthIdentifier" data-i18n-placeholder="auth_quick_ph" placeholder="Hoặc nhập nhanh MSSV / SĐT (vd: 20220001)" required>
+            <button type="submit" class="btn-dark btn-quick-go" data-i18n="auth_quick_go">Vào ngay</button>
           </form>
         </div>
 
-        <div class="auth-divider"><span>Hoặc tài khoản mật khẩu</span></div>
+        <div class="auth-divider"><span data-i18n="auth_divider">Hoặc tài khoản mật khẩu</span></div>
 
         <div class="auth-tabs">
-          <button type="button" class="auth-tab active" data-auth-tab="login">Đăng nhập</button>
-          <button type="button" class="auth-tab" data-auth-tab="register">Đăng ký</button>
+          <button type="button" class="auth-tab active" data-auth-tab="login" data-i18n="auth_tab_login">Đăng nhập</button>
+          <button type="button" class="auth-tab" data-auth-tab="register" data-i18n="auth_tab_register">Đăng ký</button>
         </div>
 
         <div class="auth-error hidden" id="authErrorBox"></div>
@@ -301,37 +305,37 @@
         <!-- Login Form -->
         <form id="loginForm" class="auth-form">
           <label class="field-label">
-            <span>Email HUST / MSSV / SĐT</span>
-            <input type="text" class="field-input" id="loginIdentifier" placeholder="vd: sv.hust@sis.hust.edu.vn hoặc 20220001" required>
+            <span data-i18n="auth_id_label">Email HUST / MSSV / SĐT</span>
+            <input type="text" class="field-input" id="loginIdentifier" data-i18n-placeholder="auth_id_ph" placeholder="vd: sv.hust@sis.hust.edu.vn hoặc 20220001" required>
           </label>
           <label class="field-label">
-            <span>Mật khẩu</span>
+            <span data-i18n="auth_pw_label">Mật khẩu</span>
             <div class="pass-wrap">
-              <input type="password" class="field-input" id="loginPassword" placeholder="Nhập mật khẩu" required>
+              <input type="password" class="field-input" id="loginPassword" data-i18n-placeholder="auth_pw_ph" placeholder="Nhập mật khẩu" required>
               <button type="button" class="pass-eye" data-toggle-pass="loginPassword" aria-label="Hiện mật khẩu">👁</button>
             </div>
           </label>
 
           <div class="auth-demo-row">
-            <button type="button" class="btn-link-orange" id="btnFillDemoAccount">⚡ Điền nhanh tài khoản SV mẫu</button>
+            <button type="button" class="btn-link-orange" id="btnFillDemoAccount" data-i18n="auth_fill_demo">⚡ Điền nhanh tài khoản SV mẫu</button>
           </div>
 
-          <button type="submit" class="btn-gradient-primary" id="btnLoginSubmit">Đăng nhập ngay</button>
+          <button type="submit" class="btn-gradient-primary" id="btnLoginSubmit" data-i18n="auth_login_btn">Đăng nhập ngay</button>
         </form>
 
         <!-- Register Form -->
         <form id="registerForm" class="auth-form hidden">
           <label class="field-label">
-            <span>Họ và tên sinh viên</span>
-            <input type="text" class="field-input" id="regFullName" placeholder="vd: Nguyễn Văn An" required>
+            <span data-i18n="auth_reg_name">Họ và tên sinh viên</span>
+            <input type="text" class="field-input" id="regFullName" data-i18n-placeholder="auth_reg_name_ph" placeholder="vd: Nguyễn Văn An" required>
           </label>
           <div class="auth-two-col">
             <label class="field-label">
-              <span>MSSV</span>
+              <span data-i18n="auth_reg_mssv">MSSV</span>
               <input type="text" class="field-input" id="regStudentId" placeholder="2022xxxx" required>
             </label>
             <label class="field-label">
-              <span>Số điện thoại</span>
+              <span data-i18n="auth_reg_phone">Số điện thoại</span>
               <input type="tel" class="field-input" id="regPhone" placeholder="09xxxxxxxx" required>
             </label>
           </div>
@@ -340,18 +344,18 @@
             <input type="email" class="field-input" id="regEmail" placeholder="an.nv22xxxx@sis.hust.edu.vn" required>
           </label>
           <label class="field-label">
-            <span>Mật khẩu (tối thiểu 6 ký tự)</span>
+            <span data-i18n="auth_reg_pw">Mật khẩu (tối thiểu 6 ký tự)</span>
             <div class="pass-wrap">
               <input type="password" class="field-input" id="regPassword" placeholder="••••••••" minlength="6" required>
               <button type="button" class="pass-eye" data-toggle-pass="regPassword" aria-label="Hiện mật khẩu">👁</button>
             </div>
           </label>
           <label class="field-label">
-            <span>Nhập lại mật khẩu</span>
+            <span data-i18n="auth_reg_pw2">Nhập lại mật khẩu</span>
             <input type="password" class="field-input" id="regConfirmPassword" placeholder="••••••••" minlength="6" required>
           </label>
 
-          <button type="submit" class="btn-gradient-primary" id="btnRegisterSubmit">Tạo tài khoản</button>
+          <button type="submit" class="btn-gradient-primary" id="btnRegisterSubmit" data-i18n="auth_reg_btn">Tạo tài khoản</button>
         </form>
       </div>
 
@@ -367,11 +371,11 @@
         </div>
 
         <div class="profile-orders-section">
-          <h4>Lịch sử đặt trước gần đây</h4>
+          <h4 data-i18n="auth_hist_title">Lịch sử đặt trước gần đây</h4>
           <div id="profileOrdersList" class="profile-orders-list"></div>
         </div>
 
-        <button type="button" class="btn-outline" id="btnLogout" style="width:100%; color:#DC2626; border-color:#FECACA;">
+        <button type="button" class="btn-outline" id="btnLogout" data-i18n="auth_logout_btn" style="width:100%; color:#DC2626; border-color:#FECACA;">
           Đăng xuất
         </button>
       </div>
@@ -385,15 +389,15 @@
     <div class="modal-box orders-modal">
       <div class="map-modal-header">
         <div>
-          <span class="eyebrow-tag">DỮ LIỆU ĐƠN HÀNG THỰC TẾ TỪ DATABASE</span>
-          <h3 id="ordersModalTitle">Đơn đang chờ &amp; Lịch sử bếp HUST</h3>
+          <span class="eyebrow-tag" data-i18n="ord_eyebrow">DỮ LIỆU ĐƠN HÀNG THỰC TẾ TỪ DATABASE</span>
+          <h3 id="ordersModalTitle" data-i18n="ord_title">Đơn đang chờ &amp; Lịch sử bếp HUST</h3>
         </div>
         <button type="button" class="modal-close static-close" id="btnCloseOrdersModal" aria-label="Đóng">✕</button>
       </div>
       <div class="orders-filter-row">
-        <button type="button" class="cat-pill active" data-orders-filter="all">Tất cả đơn</button>
-        <button type="button" class="cat-pill" data-orders-filter="active">🔥 Đang chờ bếp</button>
-        <button type="button" class="cat-pill" data-orders-filter="ready">✓ Đã sẵn sàng / Xong</button>
+        <button type="button" class="cat-pill active" data-orders-filter="all" data-i18n="ord_filter_all">Tất cả đơn</button>
+        <button type="button" class="cat-pill" data-orders-filter="active" data-i18n="ord_filter_active">🔥 Đang chờ bếp</button>
+        <button type="button" class="cat-pill" data-orders-filter="ready" data-i18n="ord_filter_ready">✓ Đã sẵn sàng / Xong</button>
       </div>
       <div id="ordersModalList" class="orders-modal-list"></div>
     </div>
@@ -403,6 +407,7 @@
   <div class="toast hidden" id="appToast" role="status"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/js/i18n.js" onerror="this.src='js/i18n.js'"></script>
   <script src="/js/fallback-data.js" onerror="this.src='js/fallback-data.js'"></script>
   <script src="/js/api.js" onerror="this.src='js/api.js'"></script>
   <script src="/js/app.js" onerror="this.src='js/app.js'"></script>
